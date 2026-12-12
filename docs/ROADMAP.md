@@ -8,8 +8,8 @@ must not require a rewrite of the UI.
 
 | Phase | Scope | State |
 | --- | --- | --- |
-| 0 | Visual identity, core, all six sections, bilingual UI, simulation layer | **done (this build)** |
-| 1 | Tauri 2 shell, Windows packaging, native window chrome, offline assets | next |
+| 0 | Visual identity, core, all six sections, bilingual UI, simulation layer | **done (v0.1 → v0.2)** |
+| 1 | Tauri 2 shell, tray, floating orb, optional startup, NSIS packaging | **implemented in v0.3 — installer not yet compiled**, see `DESKTOP.md` |
 | 2 | Host bridge: real CPU/GPU/RAM telemetry from the Rust side | pending |
 | 3 | Local voice loop: wake word, STT, TTS (offline models) | pending |
 | 4 | Real memory store (local DB) + retrieval-augmented answers | pending |
@@ -25,6 +25,23 @@ must not require a rewrite of the UI.
 3. **`src/data/demoData.ts`** is the only place seed content lives.
 4. **`src/i18n/dictionary.ts`** is typed: adding a key to Persian forces the English
    translation at compile time.
+
+## What v0.3 actually landed
+
+The desktop shell is no longer a sketch; it exists in `src-tauri/`:
+
+* frameless main window + custom titlebar, tray menu, close-to-tray, single instance;
+* a lazily-created transparent floating orb window with no second WebGL context;
+* `tauri-plugin-autostart` wired to an explicit, default-off toggle that reports the real
+  registry state;
+* two least-privilege capability files (no fs/shell/process/http/os access) and a
+  restrictive CSP;
+* `src/lib/desktop.ts`, the single bridge module, inert in a browser so the web build is
+  unchanged.
+
+**Not done:** compiling the crate, producing the NSIS installer, code signing, and an
+auto-updater. The next machine with a Rust toolchain should run `npm run desktop:build`
+and treat that first `cargo build` as the real verification gate.
 
 ## Tauri 2 integration sketch
 

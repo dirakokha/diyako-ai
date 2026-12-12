@@ -11,6 +11,19 @@ import {
 import type { Direction, Locale } from '../lib/format';
 import { dictionaries, type MessageKey } from '../i18n/dictionary';
 import { soundEngine, type SoundEvent } from '../lib/sound';
+import {
+  DEFAULT_WINDOW_PREFS,
+  detectDesktop,
+  onShellEvent,
+  pushWindowPrefs,
+  readAutostart,
+  readShellInfo,
+  setAutostart,
+  showAssistant,
+  hideAssistant,
+  quitApp,
+  type WindowPrefs,
+} from '../lib/desktop';
 
 export type SectionId =
   | 'command'
@@ -90,6 +103,32 @@ interface AppContextValue {
   soundReady: boolean;
   /** Unlocks Web Audio from a user gesture (required by browser policy). */
   enableAudio: () => void;
+  /**
+   * Desktop (Tauri) integration. `desktop.available` is false in a browser, so
+   * the web build never renders — or needs — any of this.
+   */
+  desktop: DesktopState;
+  /** Opens the settings drawer; also driven by the tray's "Open settings". */
+  settingsOpen: boolean;
+  openSettings: () => void;
+  closeSettings: () => void;
+}
+
+export interface DesktopState {
+  available: boolean;
+  platform: string;
+  version: string;
+  /** Mirrors of the Rust window policy. */
+  prefs: WindowPrefs;
+  /** Real state of the OS login item — never assumed. */
+  autostart: boolean;
+  autostartBusy: boolean;
+  assistantVisible: boolean;
+  setPref: <K extends keyof WindowPrefs>(key: K, value: WindowPrefs[K]) => void;
+  toggleAutostart: (next: boolean) => Promise<void>;
+  showAssistantWindow: () => void;
+  hideAssistantWindow: () => void;
+  quit: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -136,6 +175,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [emergencyStop, setEmergencyStop] = useState(false);
   const [soundReady, setSoundReady] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [desktopAvailable, setDesktopAvailable] = useState(false);
+  const [platform, setPlatform] = useState('');
+  const [shellVersion, setShellVersion] = useState('');
+  const [windowPrefs, setWindowPrefs] = useState<WindowPrefs>(DEFAULT_WINDOW_PREFS);
+  const [autostartEnabled, setAutostartEnabled] = useState(false);
+  const [autostartBusy, setAutostartBusy] = useState(false);
+  const [assistantVisible, setAssistantVisible] = useState(false);
   const reducedMotionOS = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     [],
@@ -304,6 +351,115 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (settings.reduceMotion && autoCycle) setAutoCycle(false);
   }, [settings.reduceMotion, autoCycle]);
 
+  // ---------------------------------------------------------------------
+  // Desktop shell (Tauri). In a browser every branch below is skipped: the
+  // flag stays false and no Tauri module is ever imported.
+  // ---------------------------------------------------------------------
+  useEffect(() => {
+    if (!detectDesktop()) return;
+    let cancelled = false;
+
+    void (async () => {
+      const info = await readShellInfo();
+      if (cancelled || !info) return;
+      setDesktopAvailable(info.desktop);
+      setPlatform(info.platform);
+      setShellVersion(info.version);
+      setWindowPrefs({ ...DEFAULT_WINDOW_PREFS, ...info.prefs });
+      setAssistantVisible(info.assistantVisible);
+      // Trust the OS, not our own stored flag.
+      const autostart = await readAutostart();
+      if (!cancelled) setAutostartEnabled(Boolean(autostart ?? info.autostartEnabled));
+    })();
+
+    // The tray can open settings and the orb can request the main window.
+    const unlisteners: Array<() => void> = [];
+    void onShellEvent('diako://open-settings', () => setSettingsOpen(true)).then((off) =>
+      unlisteners.push(off),
+    );
+    void onShellEvent<WindowPrefs>('diako://window-prefs', (prefs) => {
+      setWindowPrefs({ ...DEFAULT_WINDOW_PREFS, ...prefs });
+    }).then((off) => unlisteners.push(off));
+
+    return () => {
+      cancelled = true;
+      unlisteners.forEach((off) => off());
+    };
+  }, []);
+
+  const setPref = useCallback(<K extends keyof WindowPrefs>(key: K, value: WindowPrefs[K]) => {
+    setWindowPrefs((prev) => {
+      const next = { ...prev, [key]: value };
+      void pushWindowPrefs(next);
+      if (key === 'launchAssistant') setAssistantVisible(Boolean(value));
+      return next;
+    });
+  }, []);
+
+  const toggleAutostart = useCallback(
+    async (next: boolean) => {
+      setAutostartBusy(true);
+      const result = await setAutostart(next);
+      // If the shell refused, fall back to the real reported state.
+      const real = result ?? (await readAutostart());
+      setAutostartEnabled(Boolean(real));
+      setAutostartBusy(false);
+      if (result === null) {
+        toast(t('desktop.autostartFailed'), 'warn');
+      } else {
+        toast(next ? t('desktop.autostartOn') : t('desktop.autostartOff'), 'success');
+      }
+    },
+    [t, toast],
+  );
+
+  const showAssistantWindow = useCallback(() => {
+    void showAssistant();
+    setAssistantVisible(true);
+    setWindowPrefs((prev) => ({ ...prev, launchAssistant: true }));
+  }, []);
+
+  const hideAssistantWindow = useCallback(() => {
+    void hideAssistant();
+    setAssistantVisible(false);
+    setWindowPrefs((prev) => ({ ...prev, launchAssistant: false }));
+  }, []);
+
+  const desktop = useMemo<DesktopState>(
+    () => ({
+      available: desktopAvailable,
+      platform,
+      version: shellVersion,
+      prefs: windowPrefs,
+      autostart: autostartEnabled,
+      autostartBusy,
+      assistantVisible,
+      setPref,
+      toggleAutostart,
+      showAssistantWindow,
+      hideAssistantWindow,
+      quit: () => {
+        void quitApp();
+      },
+    }),
+    [
+      desktopAvailable,
+      platform,
+      shellVersion,
+      windowPrefs,
+      autostartEnabled,
+      autostartBusy,
+      assistantVisible,
+      setPref,
+      toggleAutostart,
+      showAssistantWindow,
+      hideAssistantWindow,
+    ],
+  );
+
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
   const value: AppContextValue = {
     locale,
     dir,
@@ -330,6 +486,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     playSound,
     soundReady,
     enableAudio,
+    desktop,
+    settingsOpen,
+    openSettings,
+    closeSettings,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -398,3 +398,45 @@ html[dir='rtl'] .tracking-wide {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ===========================================================================
+   Desktop shell — floating assistant surface (?surface=assistant)
+   The Tauri window is transparent + frameless, so this page must paint no
+   background of its own. Scoped to the orb window only: the main window and
+   the browser build are untouched.
+   =========================================================================== */
+html.assistant-surface,
+html.assistant-surface body,
+html.assistant-surface #root {
+  background: transparent !important;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+html.assistant-surface body {
+  /* no text selection or scrollbars inside a 128px transparent window */
+  user-select: none;
+  cursor: default;
+  -webkit-user-select: none;
+}
+
+html.assistant-surface #root {
+  display: grid;
+  place-items: center;
+}
+
+/* The orb is a drag handle; keep the grab cursor honest. */
+.assistant-root button {
+  -webkit-app-region: no-drag;
+}
+
+/* Custom titlebar drag region (main window, desktop only). */
+[data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+[data-tauri-drag-region] button,
+[data-tauri-drag-region] a,
+[data-tauri-drag-region] input {
+  -webkit-app-region: no-drag;
+}

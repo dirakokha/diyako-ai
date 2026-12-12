@@ -134,6 +134,24 @@ Rules:
 - Assistant *voice* playback is a separate concern and must never be routed through this
   bus — `voicePlaybackImplemented` stays `false` until real TTS exists.
 
+## 5c. Desktop surfaces (v0.3)
+
+The Windows shell adds three surfaces, all built from the existing primitives:
+
+| Surface | Composition |
+| --- | --- |
+| **Custom titlebar** | 36px bar, state dot, `DIAKO` wordmark, 3 ghost window buttons; drag region is the bar itself |
+| **Desktop settings** | Same `SettingRow` rhythm as the drawer: title 12px, description 10px/relaxed, control right-aligned |
+| **Floating orb** | CSS/SVG only — radial gradients, a conic sweep masked to a ring, a dashed inner ring and a glyph core. No WebGL |
+
+Rules:
+- The titlebar is *chrome*, not content: it never takes jade more than the dot, and it
+  renders only inside the Tauri runtime, so the web build keeps its full-bleed layout.
+- The orb mirrors the six state identities but at a fraction of the cost: it is a 128px
+  window and must never mount the three.js scene.
+- Desktop-only settings are hidden — not disabled — in a browser, replaced by one
+  explanatory line. A web user must never see a control that cannot work.
+
 ## 6. Honesty rules
 
 1. Anything simulated is labelled (`demo`, `simulated`, `نمایشی`, `شبیه‌سازی‌شده`).

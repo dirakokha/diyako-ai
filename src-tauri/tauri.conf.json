@@ -1,0 +1,83 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DIAKO AI",
+  "version": "0.3.0",
+  "identifier": "ai.diako.core",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "DIAKO AI — JADE CORE",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "decorations": false,
+        "transparent": false,
+        "backgroundColor": "#020706",
+        "dragDropEnabled": false,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "worker-src": "'self' blob:"
+      },
+      "capabilities": [
+        "main-capability",
+        "assistant-capability"
+      ],
+      "assetProtocol": {
+        "enable": false
+      }
+    },
+    "trayIcon": {
+      "id": "diako-tray",
+      "iconPath": "icons/32x32.png",
+      "iconAsTemplate": false,
+      "tooltip": "DIAKO AI — JADE CORE"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "copyright": "DIAKO AI",
+    "category": "Productivity",
+    "shortDescription": "Cinematic personal AI command center",
+    "longDescription": "DIAKO AI — JADE CORE is a cinematic personal AI command center. This desktop build adds a native window, a system tray, a floating assistant orb and optional launch-at-startup. Assistant intelligence is simulated in this milestone.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Persian"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

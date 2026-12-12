@@ -6,10 +6,14 @@ import { IconClose, IconGlobe, IconLock, IconPulse } from '../ui/icons';
 import { CORE_STATES } from '../../state/AppContext';
 import { STATE_COLORS, STATE_GLYPH, STATE_NUMBER } from '../../lib/stateColors';
 import { IconCheck } from '../ui/icons';
+import { DesktopSettings } from './DesktopSettings';
 
-export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SettingsDrawer() {
   const {
     t,
+    settingsOpen: open,
+    closeSettings: onClose,
+    desktop,
     locale,
     setLocale,
     settings,
@@ -237,6 +241,10 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
 
               <Separator />
 
+              <DesktopSettings desktop={desktop} />
+
+              <Separator />
+
               <section>
                 <p className="micro-label mb-1.5 flex items-center gap-1.5">
                   <IconLock className="h-3 w-3" />
@@ -244,7 +252,9 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                 </p>
                 <p className="text-[11px] leading-relaxed text-jade-100/45">{t('settings.aboutBody')}</p>
                 <div className="mt-2 flex items-center gap-2 text-[10px] text-jade-100/45">
-                  <span className="num">{t('app.version')}</span>
+                  <span className="num">
+                    DIAKO {desktop.available && desktop.version ? desktop.version : t('app.version')}
+                  </span>
                   <span>·</span>
                   <span>React · Three.js · Tailwind</span>
                 </div>

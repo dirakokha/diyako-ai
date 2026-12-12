@@ -12,6 +12,18 @@ number marked `demo` / `نمایشی` is generated locally and labelled as such 
 
 ---
 
+## Two builds, one codebase
+
+| Mode | Command | What you get |
+| --- | --- | --- |
+| **Web** (unchanged) | `npm run dev` | The v0.2 cinematic prototype in a browser |
+| **Windows desktop** | `npm run desktop:dev` / `npm run desktop:build` | The same experience in a native Tauri 2 window, plus tray, floating orb and optional startup |
+
+> **v0.3 status:** the Tauri 2 shell is implemented and statically verified, but **no
+> Windows installer has been built** — this development environment has no Rust
+> toolchain. See [`docs/DESKTOP.md`](docs/DESKTOP.md) for the full status, the Windows
+> prerequisites and exact build commands.
+
 ## Quick start
 
 ```bash
@@ -26,6 +38,12 @@ npm run preview    # serve the production bundle
 
 Requirements: Node.js 20+ (developed on Node 22). No API keys, no paid services, no
 local models.
+
+```bash
+npm run desktop:dev     # native Tauri window with HMR (needs Rust + WebView2)
+npm run desktop:build   # NSIS installer (Windows only)
+npm run desktop:check   # static Rust↔TS contract checks, no Rust required
+```
 
 ---
 
@@ -129,10 +147,16 @@ src/
     system/Sparkline.tsx     dependency-free SVG charts
     ui/                      primitives (Panel, Badge, Toggle, Meter…) + icons
   sections/                  one file per screen
-  state/                     AppContext (UI/i18n), Chat, Memory, Permissions, System
+  surfaces/AssistantSurface  the floating orb window (?surface=assistant)
+  state/                     AppContext (UI/i18n/desktop), Chat, Memory, Permissions, System
   data/demoData.ts           clearly-scoped demo domain data
   i18n/dictionary.ts         full fa/en dictionary (Persian is the source of truth)
-  lib/                       format (Intl), utils
+  lib/                       format (Intl), utils, sound (WebAudio), desktop (Tauri bridge)
+src-tauri/                   the Windows desktop shell
+  src/lib.rs                 tray, windows, single instance, autostart commands
+  capabilities/              one least-privilege file per window
+  icons/                     generated icon set (+ the generator script)
+  scripts/check_shell.py     static contract checks (no Rust toolchain needed)
 ```
 
 **Stack:** React 19 · TypeScript · Vite 7 · Tailwind CSS 4 · Three.js · Motion
@@ -147,17 +171,26 @@ library). Nothing else invents data.
 
 ---
 
-## Tauri 2 readiness
+## Desktop shell (Tauri 2)
 
-- `vite.config.ts` uses `base: './'`, so the bundle can be loaded from `tauri://localhost`
-  or the asset protocol without path rewriting.
-- No Node-specific APIs; the scene is created only from browser primitives.
-- No remote fonts, remote images, or network calls at runtime — the whole build is
-  self-contained and works offline.
-- The simulation layer is isolated in `state/` + `data/`, so it can be replaced by a Tauri
-  command bridge without touching the visual layer.
+`src-tauri/` is a real Tauri 2 application, not a sketch:
 
-A typical next step is adding `src-tauri/` and pointing `frontendDist` at `dist/`.
+- **Main window** — frameless with a custom titlebar (drag / minimise / maximise / close)
+  that renders only when the Tauri bridge is present.
+- **System tray** — open, show/hide floating assistant, launch-at-startup toggle,
+  open settings, start minimized, quit. Closing the window hides it; only Quit exits.
+- **Floating assistant** — a second, transparent, always-on-top window with a CSS/SVG orb
+  (no second WebGL context). Click for a panel with *Open DIAKO* and *Hide*.
+- **Startup** — optional, off by default, driven by `tauri-plugin-autostart` and always
+  reporting the real OS state.
+- **Single instance** — `tauri-plugin-single-instance` registered first.
+- **Least privilege** — per-window capability files; no `fs`, `shell`, `process`, `http`,
+  `os` or `dialog` permissions, and a restrictive CSP.
+
+The web build is untouched: `src/lib/desktop.ts` detects the Tauri runtime and every
+integration is inert in a browser, so `npm run dev` behaves exactly as it did in v0.2.
+
+Full details, prerequisites and build commands: [`docs/DESKTOP.md`](docs/DESKTOP.md).
 
 ---
 
@@ -176,6 +209,8 @@ A typical next step is adding `src-tauri/` and pointing `frontendDist` at `dist/
 - Boot sequence runs once per browser session (`sessionStorage`).
 - No automated visual regression suite; verified with TypeScript, production build and
   server-render smoke tests (see below).
+- **No Windows installer is included.** This environment has no Rust toolchain, so the
+  Tauri crate has not been compiled and no `.exe` was produced — see `docs/DESKTOP.md`.
 
 ## Verification
 
@@ -197,8 +232,15 @@ During development the build was checked three ways:
 No headless browser (Chromium) could be launched in the build sandbox, so no pixel-level
 screenshot regression suite exists yet; see the roadmap for the visual QA step.
 
+**Desktop additions (v0.3)** are covered by `npm run desktop:check` (static Rust ↔
+TypeScript contract checks) and three jsdom suites: web-mode regression, the assistant
+orb surface, and the full desktop IPC contract against a mocked `__TAURI_INTERNALS__`.
+The Rust crate itself has **not** been compiled here.
+
 ## Project docs
 
 - `docs/DESIGN_SYSTEM.md` — palette, typography, motion, HUD rules, honesty rules.
 - `docs/ROADMAP.md` — phase plan, Tauri integration sketch, performance budget.
+- `docs/DESKTOP.md` — desktop build: tray, orb, startup, security model, Windows
+  prerequisites, installer commands, and an honest list of what was not verified.
 - `docs/preview/` — design-reference stills.

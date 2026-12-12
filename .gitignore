@@ -6,3 +6,11 @@ dist-ssr
 .arena
 .vite
 *.log
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# build artefacts
+tsconfig.tsbuildinfo
+src-tauri/gen/
