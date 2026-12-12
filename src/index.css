@@ -1,0 +1,260 @@
+@import '@fontsource-variable/vazirmatn';
+@import '@fontsource/orbitron/500.css';
+@import '@fontsource/orbitron/700.css';
+@import 'tailwindcss';
+
+/* ============================================================
+   DIAKO AI — JADE CORE design tokens
+   Black glass, dark jade surfaces, emerald / bright-jade energy.
+   No blue, no purple. Sci-fi, cinematic, restrained.
+   ============================================================ */
+@theme {
+  --font-sans: 'Vazirmatn Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Orbitron', 'Vazirmatn Variable', sans-serif;
+
+  --color-void: #020706;
+  --color-void-2: #03100b;
+  --color-jade-950: #04140f;
+  --color-jade-900: #062018;
+  --color-jade-800: #093026;
+  --color-jade-700: #0c4334;
+  --color-jade-600: #115c47;
+  --color-jade-500: #17795d;
+  --color-jade-400: #2aa87f;
+  --color-jade-300: #43d8a4;
+  --color-jade-200: #7ff5cc;
+  --color-jade-100: #b8ffe4;
+  --color-jade-50: #e6fff5;
+  --color-ember: #ffb357;
+  --color-alarm: #ff6f5e;
+
+  --shadow-glow-sm: 0 0 18px rgba(67, 216, 164, 0.18);
+  --shadow-glow: 0 0 40px rgba(67, 216, 164, 0.22);
+  --shadow-glow-lg: 0 0 120px rgba(16, 185, 129, 0.28);
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  html {
+    background: var(--color-void);
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    color: #cfeee2;
+    background: var(--color-void);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01', 'cv01';
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  ::selection {
+    background: rgba(67, 216, 164, 0.28);
+    color: #eafff6;
+  }
+  :focus-visible {
+    outline: 1px solid rgba(127, 245, 204, 0.75);
+    outline-offset: 2px;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+  }
+  /* Persian numerals: Intl's fa-IR default can render Latin digits in some
+     engines; this keeps Eastern Arabic numerals consistent with the brand. */
+  html[lang='fa'] .num {
+    font-feature-settings: normal;
+  }
+  html[lang='fa'] .num,
+  html[lang='fa'] [data-num='fa'] {
+    unicode-bidi: isolate;
+  }
+
+  /* Thin jade scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(67, 216, 164, 0.22) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(67, 216, 164, 0.2);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* ---------- Reusable glass / HUD primitives ---------- */
+@utility glass {
+  background:
+    linear-gradient(160deg, rgba(12, 67, 52, 0.26) 0%, rgba(4, 20, 15, 0.62) 46%, rgba(2, 7, 6, 0.72) 100%);
+  border: 1px solid rgba(67, 216, 164, 0.14);
+  backdrop-filter: blur(18px) saturate(125%);
+  box-shadow:
+    inset 0 1px 0 rgba(184, 255, 228, 0.07),
+    inset 0 0 60px rgba(6, 32, 24, 0.45),
+    0 24px 60px -30px rgba(0, 0, 0, 0.9);
+}
+
+@utility glass-soft {
+  background: linear-gradient(160deg, rgba(9, 48, 38, 0.22), rgba(3, 16, 11, 0.5));
+  border: 1px solid rgba(67, 216, 164, 0.1);
+  backdrop-filter: blur(12px);
+}
+
+@utility hairline {
+  border: 1px solid rgba(67, 216, 164, 0.12);
+}
+
+@utility text-glow {
+  text-shadow: 0 0 18px rgba(67, 216, 164, 0.45), 0 0 2px rgba(184, 255, 228, 0.5);
+}
+
+@utility micro-label {
+  font-family: var(--font-display);
+  font-size: 0.625rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(127, 245, 204, 0.55);
+}
+
+/* corner ticks used on HUD cards */
+@utility hud-corners {
+  position: relative;
+}
+@utility hud-corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: rgba(92, 242, 192, 0.5);
+  pointer-events: none;
+}
+
+/* Auto direction for mixed content:
+   data-bidi="ltr" forces LTR layout (numbers, code, latin labels),
+   data-bidi="rtl" keeps RTL. */
+[data-bidi='ltr'] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[data-bidi='rtl'] {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Scene atmosphere ---------- */
+.jade-vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 34%, rgba(2, 7, 6, 0.55) 100%),
+    linear-gradient(180deg, rgba(2, 7, 6, 0.5) 0%, transparent 18%, transparent 82%, rgba(2, 7, 6, 0.65) 100%);
+}
+
+.scanlines::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(127, 245, 204, 0.05) 0px,
+    rgba(127, 245, 204, 0.05) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+.grid-floor {
+  background-image:
+    linear-gradient(to right, rgba(67, 216, 164, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(67, 216, 164, 0.06) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 78%);
+}
+
+/* scroll reveal */
+@keyframes sheen {
+  0% { transform: translateX(-120%); opacity: 0; }
+  18% { opacity: 0.85; }
+  100% { transform: translateX(120%); opacity: 0; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ------------------------------------------------------------
+   Persian typography correction.
+   Letter-spacing (tracking) visually breaks the cursive Arabic script,
+   so any HUD tracking is neutralised under RTL. Latin wordmarks that
+   genuinely need tracking set it inline.
+   ------------------------------------------------------------ */
+html[dir='rtl'] .micro-label,
+html[dir='rtl'] .font-display {
+  letter-spacing: normal;
+}
+html[dir='rtl'] .tracking-\[0\.2em\],
+html[dir='rtl'] .tracking-\[0\.22em\],
+html[dir='rtl'] .tracking-\[0\.26em\],
+html[dir='rtl'] .tracking-\[0\.18em\],
+html[dir='rtl'] .tracking-\[0\.16em\],
+html[dir='rtl'] .tracking-\[0\.14em\],
+html[dir='rtl'] .tracking-\[0\.24em\],
+html[dir='rtl'] .tracking-\[0\.34em\],
+html[dir='rtl'] .tracking-wide {
+  letter-spacing: normal;
+}
+
+@keyframes core-spin-slow { to { transform: rotate(360deg); } }
+.spin-42 { animation: core-spin-slow 42s linear infinite; }
+.spin-60 { animation: core-spin-slow 60s linear infinite; }
+.spin-18 { animation: core-spin-slow 18s linear infinite; }
+.spin-9 { animation: core-spin-slow 9s linear infinite; }
+.spin-14-rev { animation: core-spin-slow 14s linear infinite reverse; }
+
+@keyframes orbit-slow {
+  to { transform: rotate(360deg); }
+}
+
+.animate-orbit-slow { animation: orbit-slow 48s linear infinite; }
+.animate-orbit-reverse { animation: orbit-slow 34s linear infinite reverse; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
