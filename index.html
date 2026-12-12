@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#020706" />
+    <meta
+      name="description"
+      content="DIAKO AI — Jade Core. A cinematic personal AI command center prototype."
+    />
+    <title>DIAKO AI · JADE CORE</title>
+
+    <!-- First-paint cinematic shell: shown before React mounts -->
+    <style>
+      html, body { margin: 0; background: #020706; }
+      #boot-static {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        background:
+          radial-gradient(circle at 50% 48%, rgba(16, 185, 129, 0.12), transparent 46%),
+          radial-gradient(circle at 50% 50%, #04120d 0%, #020706 70%);
+        z-index: 9999;
+      }
+      #boot-static .ring {
+        width: 132px; height: 132px; border-radius: 50%;
+        border: 1px solid rgba(92, 242, 192, 0.28);
+        border-top-color: rgba(92, 242, 192, 0.9);
+        animation: boot-spin 1.4s linear infinite;
+        box-shadow: 0 0 60px rgba(16, 185, 129, 0.25), inset 0 0 40px rgba(16, 185, 129, 0.12);
+      }
+      #boot-static .dot {
+        position: absolute; width: 10px; height: 10px; border-radius: 50%;
+        background: #5cf2c0; box-shadow: 0 0 24px 6px rgba(92, 242, 192, 0.5);
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot-static" aria-hidden="true">
+      <div class="dot"></div>
+      <div class="ring"></div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
