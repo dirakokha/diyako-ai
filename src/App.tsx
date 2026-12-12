@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { useApp, type SectionId } from './state/AppContext';
+import { STATE_COLORS } from './lib/stateColors';
 import { Background } from './components/shell/Background';
 import { Sidebar } from './components/shell/Sidebar';
 import { Toasts, TopBar } from './components/shell/TopBar';
@@ -12,6 +13,7 @@ import { Memory } from './sections/Memory';
 import { SystemMonitor } from './sections/SystemMonitor';
 import { Activity } from './sections/Activity';
 import { ControlCenter } from './sections/ControlCenter';
+import { States } from './sections/States';
 import { cn } from './lib/utils';
 import { IconActivity, IconChat, IconCommand, IconMemory, IconPulse, IconShield } from './components/ui/icons';
 
@@ -22,6 +24,7 @@ const SECTION_COMPONENTS: Record<SectionId, ComponentType> = {
   system: SystemMonitor,
   activity: Activity,
   control: ControlCenter,
+  states: States,
 };
 
 const MOBILE_NAV: Array<{ id: SectionId; icon: typeof IconCommand }> = [
@@ -31,10 +34,11 @@ const MOBILE_NAV: Array<{ id: SectionId; icon: typeof IconCommand }> = [
   { id: 'system', icon: IconPulse },
   { id: 'activity', icon: IconActivity },
   { id: 'control', icon: IconShield },
+  { id: 'states', icon: IconPulse },
 ];
 
 function Workspace() {
-  const { section, t, settings, reducedMotionOS } = useApp();
+  const { section, t, settings, reducedMotionOS, coreState } = useApp();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const Active = SECTION_COMPONENTS[section];
@@ -45,8 +49,10 @@ function Workspace() {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
       const index = Number(event.key);
-      if (index >= 1 && index <= 6) {
-        const mapped = ['command', 'conversation', 'memory', 'system', 'activity', 'control'][index - 1] as SectionId;
+      if (index >= 1 && index <= 7) {
+        const mapped = ['command', 'conversation', 'memory', 'system', 'activity', 'control', 'states'][
+          index - 1
+        ] as SectionId;
         window.dispatchEvent(new CustomEvent('diako:navigate', { detail: mapped }));
       }
       if (event.key === 'Escape') setSettingsOpen(false);
@@ -55,8 +61,19 @@ function Workspace() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const aura = STATE_COLORS[coreState];
+
   return (
     <div className="relative z-10 flex h-[100dvh] w-full overflow-hidden">
+      {/* state-aware ambient light — a vignette tint, never a repaint of the UI */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden
+        style={{
+          background: `radial-gradient(ellipse 70% 55% at 50% 8%, ${aura.glow.replace('0.30', '0.10')}, transparent 62%)`,
+          transition: 'background 1200ms ease',
+        }}
+      />
       <div className="hidden lg:flex">
         <Sidebar
           onOpenSettings={() => setSettingsOpen(true)}
@@ -102,7 +119,9 @@ function Workspace() {
                 )}
               >
                 <Icon className="h-[18px] w-[18px]" />
-                <span className="text-[9px]">{t(`nav.${id}` as const)}</span>
+                <span className="w-full truncate text-center text-[9px]">
+                  {t(id === 'states' ? 'nav.statesShort' : (`nav.${id}` as const))}
+                </span>
                 {active && <span className="h-0.5 w-4 rounded-full bg-jade-300 shadow-[0_0_8px_1px_rgba(67,216,164,0.8)]" />}
               </button>
             );

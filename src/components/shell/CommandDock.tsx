@@ -6,6 +6,7 @@ import { cn } from '../../lib/utils';
 import { IconMic, IconSend, IconTerminal, IconWave } from '../ui/icons';
 import { Badge } from '../ui/primitives';
 import type { MessageKey } from '../../i18n/dictionary';
+import { STATE_COLORS } from '../../lib/stateColors';
 
 const SUGGESTIONS: MessageKey[] = ['cc.quick.day', 'cc.quick.memory', 'cc.quick.system', 'cc.quick.protect'];
 
@@ -16,13 +17,15 @@ const SIMULATED_VOICE: string[] = [
 ];
 
 export function CommandDock({ compact = false }: { compact?: boolean }) {
-  const { t, setCoreState: session } = useApp();
+  const { t, setCoreState: session, coreState, playSound } = useApp();
   const { send, isThinking } = useChat();
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listenTimer = useRef<number | null>(null);
+  const color = STATE_COLORS[listening ? 'LISTENING' : coreState];
 
   const stopListening = () => {
     setListening(false);
@@ -67,11 +70,11 @@ export function CommandDock({ compact = false }: { compact?: boolean }) {
   return (
     <div className="relative z-20 w-full">
       <AnimatePresence>
-        {showSuggestions && !compact && (
+        {showSuggestions && !compact && !draft && (
           <motion.div
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
+            exit={{ opacity: 0, y: 6 }}
             className="mb-2 flex flex-wrap gap-1.5"
           >
             {SUGGESTIONS.map((key) => (
@@ -79,7 +82,7 @@ export function CommandDock({ compact = false }: { compact?: boolean }) {
                 key={key}
                 type="button"
                 onClick={() => submit(t(key))}
-                className="rounded-md border border-jade-300/15 bg-void/60 px-2.5 py-1 text-[11px] text-jade-100/60 backdrop-blur-sm transition-colors hover:border-jade-300/35 hover:text-jade-100"
+                className="rounded-md border border-jade-300/12 bg-void/60 px-2.5 py-1 text-[11px] text-jade-100/55 backdrop-blur-sm transition-colors hover:border-jade-300/35 hover:text-jade-100"
               >
                 {t(key)}
               </button>
@@ -88,13 +91,26 @@ export function CommandDock({ compact = false }: { compact?: boolean }) {
         )}
       </AnimatePresence>
 
+      {/* The dock is the primary action surface: larger, calmer, state-aware. */}
       <div
         className={cn(
-          'glass relative flex items-center gap-2 rounded-xl px-2.5 py-2 transition-shadow duration-300',
-          listening && 'border-jade-300/50 shadow-[0_0_44px_-8px_rgba(67,216,164,0.55)]',
+          'relative flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition-all duration-500',
+          'bg-[linear-gradient(160deg,rgba(9,48,38,0.42),rgba(2,10,8,0.72))] backdrop-blur-xl',
         )}
+        style={{
+          borderColor: focused || listening ? color.line : 'rgba(67,216,164,0.16)',
+          boxShadow: focused
+            ? `0 0 0 1px ${color.line}, 0 18px 60px -28px ${color.hex}, inset 0 1px 0 rgba(184,255,228,0.08)`
+            : '0 18px 50px -34px rgba(0,0,0,0.9), inset 0 1px 0 rgba(184,255,228,0.06)',
+        }}
       >
-        <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-jade-200/50 to-transparent" />
+        <span
+          className="pointer-events-none absolute inset-x-10 top-0 h-px"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${color.text}55, transparent)`,
+            transition: 'background 600ms ease',
+          }}
+        />
 
         <button
           type="button"
@@ -102,25 +118,38 @@ export function CommandDock({ compact = false }: { compact?: boolean }) {
           aria-pressed={listening}
           title={listening ? t('dock.micOn') : t('dock.mic')}
           className={cn(
-            'relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-all',
+            'relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-all',
             listening
-              ? 'border-jade-200/70 bg-jade-300/20 text-jade-100'
-              : 'border-jade-300/15 bg-black/30 text-jade-100/50 hover:border-jade-300/35 hover:text-jade-100/80',
+              ? 'text-jade-50'
+              : 'border-jade-300/15 bg-black/30 text-jade-100/55 hover:border-jade-300/35 hover:text-jade-100/85',
           )}
+          style={
+            listening
+              ? { borderColor: color.line, backgroundColor: color.soft, boxShadow: `0 0 26px -6px ${color.hex}` }
+              : undefined
+          }
         >
           {listening ? <IconWave className="h-4 w-4 animate-pulse" /> : <IconMic className="h-4 w-4" />}
           {listening && (
-            <span className="absolute inset-0 animate-ping rounded-lg border border-jade-300/40" aria-hidden />
+            <span
+              className="absolute inset-0 animate-ping rounded-xl border"
+              style={{ borderColor: STATE_COLORS.LISTENING.line }}
+              aria-hidden
+            />
           )}
         </button>
 
         <div className="relative flex min-w-0 flex-1 items-center">
-          <IconTerminal className="me-2 h-3.5 w-3.5 shrink-0 text-jade-300/50" />
+          <IconTerminal className="me-2.5 h-4 w-4 shrink-0 text-jade-300/45" />
           <input
             ref={inputRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              setFocused(true);
+            }}
+            onBlur={() => setFocused(false)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
@@ -129,37 +158,43 @@ export function CommandDock({ compact = false }: { compact?: boolean }) {
             }}
             placeholder={listening ? t('dock.micOn') : compact ? t('dock.placeholderCompact') : t('dock.placeholder')}
             aria-label={t('dock.placeholder')}
-            className="w-full bg-transparent text-[13px] text-jade-100 placeholder:text-jade-100/45 focus:outline-none"
+            className="w-full bg-transparent text-[14px] text-jade-100 placeholder:text-jade-100/45 focus:outline-none"
             dir="auto"
             disabled={listening}
           />
         </div>
 
-        <Badge tone="dim" className="hidden shrink-0 md:inline-flex">
+        <Badge tone="dim" className="hidden shrink-0 lg:inline-flex">
           {t('dock.demo')}
         </Badge>
 
-        <span className="hidden items-center gap-1 font-display text-[9px] uppercase tracking-[0.16em] text-jade-100/40 lg:flex">
-          Enter ⏎
+        <span className="hidden items-center gap-1 text-[9px] text-jade-100/35 xl:flex">
+          {t('dock.hint')}
         </span>
 
         <button
           type="button"
-          onClick={() => submit()}
+          onClick={() => {
+            submit();
+            playSound('success');
+          }}
           disabled={!draft.trim() || isThinking}
           aria-label={t('chat.send')}
           className={cn(
-            'grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-all',
+            'grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-all',
             draft.trim() && !isThinking
-              ? 'border-jade-300/50 bg-jade-300/20 text-jade-100 hover:bg-jade-300/30'
+              ? 'border-jade-300/50 bg-jade-300/20 text-jade-50 hover:bg-jade-300/30'
               : 'border-jade-300/10 bg-black/30 text-jade-100/40',
           )}
+          style={
+            draft.trim() && !isThinking
+              ? { borderColor: STATE_COLORS.IDLE.line, boxShadow: `0 0 24px -8px ${STATE_COLORS.IDLE.hex}` }
+              : undefined
+          }
         >
           <IconSend className="h-4 w-4 rtl:-scale-x-100" />
         </button>
       </div>
-
-      <p className="mt-1.5 px-1 text-center text-[10px] text-jade-100/45">{t('common.demoNotice')}</p>
     </div>
   );
 }

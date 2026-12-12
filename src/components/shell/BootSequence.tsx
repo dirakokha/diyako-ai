@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../state/AppContext';
 import { cn } from '../../lib/utils';
 import type { MessageKey } from '../../i18n/dictionary';
@@ -13,7 +13,7 @@ const STEPS: Array<{ key: MessageKey; delay: number }> = [
 ];
 
 export function BootSequence({ onDone }: { onDone: () => void }) {
-  const { t, settings, reducedMotionOS } = useApp();
+  const { t, settings, reducedMotionOS, playSound, soundReady } = useApp();
   const fast = settings.reduceMotion || reducedMotionOS;
   const [step, setStep] = useState(fast ? STEPS.length : 0);
   const [exiting, setExiting] = useState(false);
@@ -39,6 +39,16 @@ export function BootSequence({ onDone }: { onDone: () => void }) {
 
   const progress = useMemo(() => Math.min(100, (step / STEPS.length) * 100), [step]);
   const complete = step >= STEPS.length;
+
+  // Startup cue: fires once the sequence reaches ready, and only if the audio
+  // graph has already been unlocked by a real gesture (never autoplays).
+  const startupPlayed = useRef(false);
+  useEffect(() => {
+    if (!complete || startupPlayed.current) return;
+    if (!soundReady) return;
+    startupPlayed.current = true;
+    playSound('startup');
+  }, [complete, soundReady, playSound]);
 
   useEffect(() => {
     if (!complete) return;
@@ -111,7 +121,7 @@ export function BootSequence({ onDone }: { onDone: () => void }) {
             transition={{ delay: 0.2, duration: 0.6 }}
             className="relative w-[min(360px,86vw)] text-center"
           >
-            <p className="font-display text-[19px] font-bold text-jade-50" style={{ color: '#eafff6', letterSpacing: '0.44em' }}>
+            <p className="font-display wordmark text-[19px] font-bold text-jade-50" style={{ color: '#eafff6', letterSpacing: '0.44em' }}>
               DIAKO
             </p>
             <p className="micro-label mt-1 !text-[9px]">{t('app.tagline')} · {t('boot.init')}</p>
@@ -173,7 +183,7 @@ export function BootSequence({ onDone }: { onDone: () => void }) {
                   <button
                     type="button"
                     onClick={() => setExiting(true)}
-                    className="rounded-md border border-jade-300/40 bg-jade-300/12 px-3 py-1.5 text-[10.5px] text-jade-100 transition-colors hover:bg-jade-300/22"
+                    className="rounded-md border border-jade-300/40 bg-jade-300/12 px-3 py-1.5 text-[11px] text-jade-100 transition-colors hover:bg-jade-300/22"
                   >
                     {t('boot.enter')}
                   </button>

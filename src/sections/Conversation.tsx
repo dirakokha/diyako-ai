@@ -10,7 +10,7 @@ import { IconChat, IconMic, IconPlus, IconSend, IconTrash, IconWave } from '../c
 import type { MessageKey } from '../i18n/dictionary';
 
 export function Conversation() {
-  const { t, locale, coreState, setCoreState, navigate } = useApp();
+  const { t, locale, coreState, setCoreState, navigate, playSound } = useApp();
   const { threads, activeThread, selectThread, newThread, removeThread, clearThread, send, isThinking, stop } = useChat();
   const { telemetry } = useSystem();
   const [draft, setDraft] = useState('');
@@ -95,7 +95,7 @@ export function Conversation() {
               <Row label={t('sys.ram')} value={`${telemetry.ramUsedGb.toFixed(1)} GB`} />
             </div>
           </div>
-          <p className="mt-2 text-[9.5px] leading-relaxed text-jade-100/45">{t('chat.demoReplyNote')}</p>
+          <p className="mt-2 text-[10px] leading-relaxed text-jade-100/45">{t('chat.demoReplyNote')}</p>
         </div>
       </Panel>
 
@@ -108,7 +108,7 @@ export function Conversation() {
               <span className="absolute -end-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-jade-300 shadow-[0_0_8px_2px_rgba(67,216,164,0.7)]" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[12.5px] text-jade-100">{t(activeThread.titleKey)}</p>
+              <p className="truncate text-[13px] text-jade-100">{t(activeThread.titleKey)}</p>
               <p className="flex items-center gap-1.5 text-[10px] text-jade-100/40">
                 <StatusDot tone="ok" pulse={false} />
                 {t('common.online')} · {t('chat.subtitle')}
@@ -136,7 +136,7 @@ export function Conversation() {
               </div>
               <div>
                 <p className="text-sm text-jade-100/80">{t('chat.emptyTitle')}</p>
-                <p className="mt-1 text-[11.5px] text-jade-100/45">{t('chat.emptyBody')}</p>
+                <p className="mt-1 text-[12px] text-jade-100/45">{t('chat.emptyBody')}</p>
               </div>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {suggestions.map((key) => (
@@ -176,7 +176,7 @@ export function Conversation() {
                     <div className={cn('min-w-0 max-w-[85%]', isUser ? 'items-end text-end' : 'items-start')}>
                       <div
                         className={cn(
-                          'relative rounded-xl border px-3.5 py-2.5 text-[13px] leading-[1.9]',
+                          'relative rounded-xl border px-3.5 py-2.5 text-[13px] leading-[1.95]',
                           isUser
                             ? 'border-jade-300/12 bg-white/5 text-jade-100/85'
                             : 'border-jade-300/18 bg-[linear-gradient(160deg,rgba(12,67,52,0.35),rgba(3,16,11,0.5))] text-jade-50/95 shadow-[inset_0_1px_0_rgba(184,255,228,0.06)]',
@@ -185,11 +185,11 @@ export function Conversation() {
                         {!isUser && (
                           <span className="absolute inset-y-2 start-0 w-px bg-gradient-to-b from-transparent via-jade-300/50 to-transparent" />
                         )}
-                        <p dir="auto" className="whitespace-pre-wrap text-start">
+                        <p dir="auto" className="prose-fa whitespace-pre-wrap text-start">
                           {message.text || (message.key ? t(message.key) : '')}
                         </p>
                       </div>
-                      <div className={cn('mt-1 flex items-center gap-2 text-[9.5px] text-jade-100/45', isUser && 'flex-row-reverse')}>
+                      <div className={cn('mt-1 flex items-center gap-2 text-[10px] text-jade-100/45', isUser && 'flex-row-reverse')}>
                         <span className="num">{formatTime(new Date(message.time), locale)}</span>
                         {message.simulated && <span className="text-jade-300/50">{t('common.simulated')}</span>}
                       </div>
@@ -236,6 +236,7 @@ export function Conversation() {
                 const next = !voiceMode;
                 setVoiceMode(next);
                 setCoreState(next ? 'LISTENING' : 'IDLE');
+                if (next) playSound('listening');
               }}
               aria-pressed={voiceMode}
               aria-label={t('dock.mic')}
@@ -288,11 +289,11 @@ export function Conversation() {
             )}
           </div>
           <div className="mt-1.5 flex items-center justify-between px-1">
-            <span className="text-[9.5px] text-jade-100/45">{t('common.demoNotice')}</span>
+            <span className="text-[10px] text-jade-100/45">{t('common.demoNotice')}</span>
             <button
               type="button"
               onClick={() => navigate('control')}
-              className="text-[9.5px] text-jade-300/50 hover:text-jade-200"
+              className="text-[10px] text-jade-300/50 hover:text-jade-200"
             >
               {t('nav.control')}
             </button>

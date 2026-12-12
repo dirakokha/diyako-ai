@@ -40,7 +40,7 @@ const AUTONOMY: Array<{ id: AutonomyLevel; labelKey: 'ctrl.autonomy.observe' | '
 ];
 
 export function ControlCenter() {
-  const { t, locale, toast, emergencyStop, setEmergencyStop, setCoreState } = useApp();
+  const { t, locale, toast, emergencyStop, setEmergencyStop, setCoreState, playSound } = useApp();
   const { permissions, setEnabled, revokeAll, autonomy, setAutonomy, usageLog } = usePermissions();
   const { telemetry } = useSystem();
 
@@ -53,6 +53,7 @@ export function ControlCenter() {
       return;
     }
     setEnabled(perm.id, !perm.enabled);
+    playSound(perm.enabled ? 'listening' : 'success');
     toast(`${t(perm.titleKey)} — ${perm.enabled ? t('ctrl.revoked') : t('ctrl.granted')}`, perm.enabled ? 'info' : 'success');
   };
 
@@ -92,7 +93,7 @@ export function ControlCenter() {
                       </span>
                       <span className={cn('num text-[9px]', active ? 'text-jade-200' : 'text-jade-100/40')}>0{index + 1}</span>
                     </div>
-                    <p className="mt-1.5 text-[10.5px] leading-relaxed text-jade-100/40">{t(level.descKey)}</p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-jade-100/40">{t(level.descKey)}</p>
                     {active && (
                       <motion.span
                         layoutId="autonomy-bar"
@@ -137,16 +138,17 @@ export function ControlCenter() {
               </span>
               <div>
                 <p className="font-display text-[10px] uppercase tracking-[0.18em] text-jade-100/80">{t('ctrl.kill')}</p>
-                <p className="text-[9.5px] text-jade-100/40">{emergencyStop ? t('ctrl.killActive') : t('common.standby')}</p>
+                <p className="text-[10px] text-jade-100/40">{emergencyStop ? t('ctrl.killActive') : t('common.standby')}</p>
               </div>
             </div>
-            <p className="mt-3 text-[10.5px] leading-relaxed text-jade-100/45">{t('ctrl.killBody')}</p>
+            <p className="mt-3 text-[11px] leading-relaxed text-jade-100/45">{t('ctrl.killBody')}</p>
             <button
               type="button"
               onClick={() => {
                 const next = !emergencyStop;
                 setEmergencyStop(next);
                 setCoreState(next ? 'WARNING' : 'IDLE');
+                if (!next) playSound('success');
                 toast(next ? t('ctrl.killActive') : t('ctrl.resume'), next ? 'warn' : 'success');
               }}
               className={cn(
@@ -158,11 +160,11 @@ export function ControlCenter() {
             >
               {emergencyStop ? t('ctrl.resume') : t('ctrl.kill')}
             </button>
-            <div className="mt-3 flex items-center justify-between text-[9.5px] text-jade-100/45">
+            <div className="mt-3 flex items-center justify-between text-[10px] text-jade-100/45">
               <span>{t('sys.cpu')}</span>
               <span className="num">{Math.round(telemetry.cpu)}%</span>
             </div>
-            <div className="mt-1 flex items-center justify-between text-[9.5px] text-jade-100/45">
+            <div className="mt-1 flex items-center justify-between text-[10px] text-jade-100/45">
               <span>{t('sys.ram')}</span>
               <span className="num">{telemetry.ramUsedGb.toFixed(1)} GB</span>
             </div>
@@ -256,8 +258,8 @@ export function ControlCenter() {
                 >
                   <StatusDot tone={entry.granted ? 'ok' : 'idle'} pulse={false} />
                   <span className="flex-1 text-[11px] text-jade-100/60">{t(perm.titleKey)}</span>
-                  <span className="num text-[9.5px] text-jade-100/45">{formatRelative(new Date(entry.at), locale)}</span>
-                  <Badge tone={entry.granted ? 'ok' : 'dim'} className="!text-[8px]">
+                  <span className="num text-[10px] text-jade-100/45">{formatRelative(new Date(entry.at), locale)}</span>
+                  <Badge tone={entry.granted ? 'ok' : 'dim'} className="!text-[9px]">
                     {entry.granted ? t('ctrl.granted') : t('ctrl.revoked')}
                   </Badge>
                 </motion.li>

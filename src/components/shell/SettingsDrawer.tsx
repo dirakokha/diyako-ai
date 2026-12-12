@@ -3,9 +3,24 @@ import { useApp } from '../../state/AppContext';
 import { cn } from '../../lib/utils';
 import { Badge, HudButton, Separator, Toggle } from '../ui/primitives';
 import { IconClose, IconGlobe, IconLock, IconPulse } from '../ui/icons';
+import { CORE_STATES } from '../../state/AppContext';
+import { STATE_COLORS, STATE_GLYPH, STATE_NUMBER } from '../../lib/stateColors';
+import { IconCheck } from '../ui/icons';
 
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t, locale, setLocale, settings, updateSettings, toast } = useApp();
+  const {
+    t,
+    locale,
+    setLocale,
+    settings,
+    updateSettings,
+    toast,
+    enableAudio,
+    playSound,
+    soundReady,
+    coreState,
+    setCoreState,
+  } = useApp();
 
   return (
     <AnimatePresence>
@@ -66,9 +81,55 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                       )}
                     >
                       <span className="block text-[12px] text-jade-100/85">{t(key)}</span>
-                      <span className="micro-label mt-0.5 block !text-[8px]">{dir}</span>
+                      <span className="micro-label mt-0.5 block !text-[9px]">{dir}</span>
                     </button>
                   ))}
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* State identity preview — every state can be audited and tested. */}
+              <section>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="micro-label">{t('core.preview')}</p>
+                  <span className="text-[9px] text-jade-100/30">{t('core.previewHint')}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {CORE_STATES.map((state) => {
+                    const tint = STATE_COLORS[state];
+                    const active = coreState === state;
+                    return (
+                      <button
+                        key={state}
+                        type="button"
+                        onClick={() => setCoreState(state)}
+                        aria-pressed={active}
+                        className={cn(
+                          'flex items-center gap-2 rounded-lg border px-2 py-1.5 text-start transition-all',
+                          active ? 'bg-white/5' : 'border-jade-300/10 hover:bg-white/5',
+                        )}
+                        style={active ? { borderColor: tint.line, boxShadow: `0 0 18px -8px ${tint.hex}` } : undefined}
+                      >
+                        <span
+                          aria-hidden
+                          className="grid h-5 w-5 shrink-0 place-items-center rounded border text-[10px]"
+                          style={{ borderColor: tint.line, color: tint.hex, backgroundColor: tint.soft }}
+                        >
+                          {STATE_GLYPH[state]}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[11px]" style={{ color: active ? tint.text : undefined }}>
+                            {t(`core.${state}`)}
+                          </span>
+                          <span className="num block text-[9px] text-jade-100/35">
+                            {tint.hex.toUpperCase()} · {STATE_NUMBER[state]}
+                          </span>
+                        </span>
+                        {active && <IconCheck className="h-3 w-3 shrink-0" style={{ color: tint.hex }} />}
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -113,12 +174,60 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                   control={
                     <Toggle
                       checked={settings.sound}
-                      onChange={(next) => updateSettings({ sound: next })}
+                      onChange={(next) => {
+                        updateSettings({ sound: next });
+                        if (next) {
+                          // a toggle click is itself the gesture that unlocks audio
+                          enableAudio();
+                          window.setTimeout(() => playSound('success'), 60);
+                        }
+                      }}
                       label={t('settings.sound')}
-                      disabled
                     />
                   }
                 />
+
+                {/* Volume — interface effects only; assistant voice has its own bus. */}
+                <div className={cn('space-y-1.5', !settings.sound && 'opacity-45')}>
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="sfx-volume"
+                      className="text-[12px] text-jade-100/80"
+                    >
+                      {t('settings.volume')}
+                    </label>
+                    <span className="num text-[11px] text-jade-200/80">
+                      {Math.round(settings.volume * 100)}
+                      <span className="text-jade-100/40">%</span>
+                    </span>
+                  </div>
+                  <input
+                    id="sfx-volume"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(settings.volume * 100)}
+                    disabled={!settings.sound}
+                    onChange={(event) => {
+                      updateSettings({ volume: Number(event.target.value) / 100 });
+                    }}
+                    onPointerUp={() => playSound('listening')}
+                    aria-label={t('settings.volume')}
+                    aria-valuetext={`${Math.round(settings.volume * 100)}%`}
+                    className="sfx-range w-full"
+                  />
+                  <p className="text-[10px] leading-relaxed text-jade-100/40">{t('settings.volumeDesc')}</p>
+                  <p className="flex items-center gap-1.5 text-[10px] text-jade-100/30">
+                    <span
+                      className={cn(
+                        'h-1 w-1 rounded-full',
+                        soundReady ? 'bg-jade-300' : 'bg-jade-100/25',
+                      )}
+                    />
+                    {soundReady ? t('settings.audioReady') : t('settings.audioLocked')}
+                  </p>
+                </div>
                 <SettingRow
                   title={t('settings.demoMode')}
                   desc={t('settings.demoModeDesc')}
@@ -143,7 +252,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
             </div>
 
             <footer className="flex items-center justify-between gap-2 border-t border-jade-300/10 px-5 py-3">
-              <span className="flex items-center gap-1.5 text-[9.5px] text-jade-100/40">
+              <span className="flex items-center gap-1.5 text-[10px] text-jade-100/40">
                 <IconPulse className="h-3 w-3" />
                 {t('boot.secure')}
               </span>
@@ -151,7 +260,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  updateSettings({ reduceMotion: false, quality: 'high', sound: false });
+                  updateSettings({ reduceMotion: false, quality: 'high', sound: true, volume: 0.45 });
                   toast(t('settings.reset'), 'info');
                 }}
               >

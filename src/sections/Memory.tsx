@@ -32,7 +32,7 @@ function noteText(note: NoteWithText, t: (key: MessageKey) => string): string {
 }
 
 export function Memory() {
-  const { t, locale } = useApp();
+  const { t, locale, playSound } = useApp();
   const { notes, addNote, forget, undoForget, togglePin, recall, lastForgotten } = useMemory();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<MemoryCategory | 'all'>('all');
@@ -62,6 +62,7 @@ export function Memory() {
   const submitNote = () => {
     if (!draft.trim()) return;
     addNote({ text: draft.trim(), category: draftCategory, importance: draftImportance });
+    playSound('success');
     setDraft('');
     setAdding(false);
   };
@@ -102,7 +103,7 @@ export function Memory() {
                   type="button"
                   onClick={() => setCategory(cat.id)}
                   className={cn(
-                    'rounded-md border px-2 py-1 text-[10.5px] transition-all',
+                    'rounded-md border px-2 py-1 text-[11px] transition-all',
                     category === cat.id
                       ? 'border-jade-300/40 bg-jade-300/12 text-jade-100'
                       : 'border-jade-300/10 text-jade-100/45 hover:border-jade-300/25 hover:text-jade-100/75',
@@ -160,7 +161,7 @@ export function Memory() {
                   placeholder={t('mem.addPlaceholder')}
                   dir="auto"
                   rows={2}
-                  className="w-full resize-none rounded-md border border-jade-300/15 bg-void/60 px-3 py-2 text-[12.5px] text-jade-100 placeholder:text-jade-100/45 focus:border-jade-300/40 focus:outline-none"
+                  className="w-full resize-none rounded-md border border-jade-300/15 bg-void/60 px-3 py-2 text-[13px] text-jade-100 placeholder:text-jade-100/45 focus:border-jade-300/40 focus:outline-none"
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -227,7 +228,7 @@ export function Memory() {
                     >
                       <button type="button" onClick={() => { setSelected(note.id); recall(note.id); }} className="block w-full text-start">
                         <div className="mb-1.5 flex items-center gap-2">
-                          <span className={cn('font-display text-[8.5px] uppercase tracking-[0.16em]', CATEGORY_COLOR[note.category])}>
+                          <span className={cn('font-display text-[9px] uppercase tracking-[0.16em]', CATEGORY_COLOR[note.category])}>
                             {t(`mem.cat.${note.category}` as MessageKey)}
                           </span>
                           <span className="h-2 w-px bg-jade-300/15" />
@@ -241,10 +242,10 @@ export function Memory() {
                           </span>
                           {note.pinned && <IconPin className="ms-auto h-3 w-3 text-jade-300/70" />}
                         </div>
-                        <p dir="auto" className="text-[12px] leading-[1.85] text-jade-100/80">
+                        <p dir="auto" className="text-[12px] leading-[1.9] text-jade-100/80">
                           {noteText(typed, t)}
                         </p>
-                        <p className="mt-1.5 text-[9.5px] text-jade-100/45">
+                        <p className="mt-1.5 text-[10px] text-jade-100/45">
                           {t('mem.lastRecall')}: {note.lastRecall ? formatRelative(new Date(note.lastRecall), locale) : '—'}
                         </p>
                       </button>
@@ -278,7 +279,7 @@ export function Memory() {
         </div>
 
         <div className="flex items-center justify-between border-t border-jade-300/8 px-4 py-2">
-          <p className="text-[9.5px] text-jade-100/45">{t('mem.demoBanner')}</p>
+          <p className="text-[10px] text-jade-100/45">{t('mem.demoBanner')}</p>
           <AnimatePresence>
             {lastForgotten && (
               <motion.button
@@ -321,7 +322,7 @@ export function Memory() {
                 <IconClose className="h-3.5 w-3.5" />
               </button>
             </div>
-            <p dir="auto" className="mt-3 text-[13px] leading-[1.95] text-jade-100/85">
+            <p dir="auto" className="prose-fa mt-3 text-[13px] text-jade-100/85">
               {noteText(selectedNote, t)}
             </p>
             <div className="mt-4 space-y-2.5">
@@ -354,7 +355,7 @@ export function Memory() {
                         key={conn}
                         type="button"
                         onClick={() => setSelected(conn)}
-                        className="max-w-full truncate rounded border border-jade-300/15 bg-black/25 px-1.5 py-0.5 text-[9.5px] text-jade-100/55 hover:border-jade-300/35 hover:text-jade-100"
+                        className="max-w-full truncate rounded border border-jade-300/15 bg-black/25 px-1.5 py-0.5 text-[10px] text-jade-100/55 hover:border-jade-300/35 hover:text-jade-100"
                       >
                         {noteText(target, t)}
                       </button>
@@ -395,7 +396,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="text-center">
       <p className="num text-[15px] text-jade-100/90">{value}</p>
-      <p className="micro-label mt-0.5 truncate !text-[8px]">{label}</p>
+      <p className="micro-label mt-0.5 truncate !text-[9px]">{label}</p>
     </div>
   );
 }

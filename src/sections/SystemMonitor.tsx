@@ -10,7 +10,7 @@ import { IconCpu, IconGpu, IconRam, IconWarning, IconWave } from '../components/
 import { demoProcesses } from '../data/demoData';
 
 export function SystemMonitor() {
-  const { t, locale, setCoreState, toast, setEmergencyStop } = useApp();
+  const { t, locale, setCoreState, toast, setEmergencyStop, playSound } = useApp();
   const { telemetry, history, profile, setProfile, paused, setPaused, uptimeSeconds, simulateAlert, alerting } = useSystem();
   const [coreView, setCoreView] = useState<'usage' | 'temp'>('usage');
 
@@ -33,14 +33,17 @@ export function SystemMonitor() {
           </span>
           <div>
             <p className="text-[12px] text-jade-100/85">{t('sys.banner')}</p>
-            <p className="mt-0.5 text-[10.5px] leading-relaxed text-jade-100/40">{t('sys.bannerBody')}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-jade-100/40">{t('sys.bannerBody')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <DemoTag>{t('sys.mode')}: {t('sys.modeSim')}</DemoTag>
           <Segmented
             value={profile}
-            onChange={(next) => setProfile(next as LoadProfile)}
+            onChange={(next) => {
+              setProfile(next as LoadProfile);
+              playSound('success');
+            }}
             options={[
               { value: 'idle', label: t('sys.profile.idle') },
               { value: 'balanced', label: t('sys.profile.balanced') },
@@ -186,7 +189,7 @@ export function SystemMonitor() {
                     title={`Core ${index + 1}: ${coreView === 'usage' ? `${core.toFixed(0)}%` : `${heat.toFixed(0)}°C`}`}
                   >
                     <span className="absolute inset-0 transition-colors" style={{ background: hot ? `rgba(255,179,87,${0.08 + intensity * 0.22})` : `rgba(67,216,164,${0.04 + intensity * 0.3})` }} />
-                    <p className="relative micro-label !text-[7px]">C{index + 1}</p>
+                    <p className="relative micro-label !text-[9px]">C{index + 1}</p>
                     <p className={cn('num relative mt-0.5 text-[10px]', hot ? 'text-ember' : 'text-jade-100/85')}>
                       {coreView === 'usage' ? `${core.toFixed(0)}%` : `${heat.toFixed(0)}°`}
                     </p>
@@ -306,7 +309,7 @@ function GaugeCard({
           <span className="grid h-7 w-7 place-items-center rounded-md border border-jade-300/20 bg-jade-300/8 text-jade-200">{icon}</span>
           <div>
             <p className="font-display text-[10px] uppercase tracking-[0.2em] text-jade-100/80">{title}</p>
-            <p className="text-[9.5px] text-jade-100/40">{unit}</p>
+            <p className="text-[10px] text-jade-100/40">{unit}</p>
           </div>
         </div>
         <Badge tone="dim">{t('common.demo')}</Badge>
@@ -341,7 +344,7 @@ function GaugeCard({
             <p className="num text-[26px] leading-none text-jade-50" style={{ color: '#e9fff7' }}>
               {value < 10 ? value.toFixed(1) : Math.round(value)}
             </p>
-            <p className="micro-label mt-1 !text-[8px]">{title}</p>
+            <p className="micro-label mt-1 !text-[9px]">{title}</p>
           </div>
         </div>
       </div>
@@ -355,7 +358,7 @@ function GaugeCard({
 function Readout({ label, value, tone }: { label: string; value: string; tone: 'ok' | 'warn' }) {
   return (
     <div>
-      <p className="micro-label !text-[8px]">{label}</p>
+      <p className="micro-label !text-[9px]">{label}</p>
       <p className={cn('num mt-0.5 text-[13px]', tone === 'warn' ? 'text-ember' : 'text-jade-100/85')}>{value}</p>
     </div>
   );

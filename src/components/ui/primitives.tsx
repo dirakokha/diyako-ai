@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/utils';
+import { STATE_COLORS, STATE_GLYPH } from '../../lib/stateColors';
+import type { CoreState } from '../../state/AppContext';
 
 export function CornerBrackets({ className }: { className?: string }) {
   return (
@@ -60,6 +62,42 @@ export function PanelHeader({
       </div>
       {action}
     </div>
+  );
+}
+
+/**
+ * State identity chip: glyph + label + optional numeral.
+ * Colour reinforces the state; the glyph and the Persian/English word carry it.
+ */
+export function CoreStatusChip({
+  state,
+  label,
+  size = 'md',
+  showIndex,
+  className,
+}: {
+  state: CoreState;
+  label: string;
+  size?: 'sm' | 'md';
+  showIndex?: string;
+  className?: string;
+}) {
+  const color = STATE_COLORS[state];
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md border font-medium',
+        size === 'sm' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-[11px]',
+        className,
+      )}
+      style={{ borderColor: color.line, backgroundColor: color.soft, color: color.text }}
+    >
+      <span aria-hidden className="text-[10px] leading-none" style={{ color: color.hex }}>
+        {STATE_GLYPH[state]}
+      </span>
+      <span>{label}</span>
+      {showIndex ? <span className="num text-[9px] text-jade-100/40">/{showIndex}</span> : null}
+    </span>
   );
 }
 

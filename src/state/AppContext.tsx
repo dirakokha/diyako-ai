@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { Direction, Locale } from '../lib/format';
 import { dictionaries, type MessageKey } from '../i18n/dictionary';
+import { soundEngine, type SoundEvent } from '../lib/sound';
 
 export type SectionId =
   | 'command'
@@ -17,7 +18,8 @@ export type SectionId =
   | 'memory'
   | 'system'
   | 'activity'
-  | 'control';
+  | 'control'
+  | 'states';
 
 export type CoreState =
   | 'IDLE'
@@ -55,6 +57,8 @@ interface Settings {
   reduceMotion: boolean;
   quality: 'high' | 'low';
   sound: boolean;
+  /** 0..1 — interface effects only; assistant voice is a separate bus. */
+  volume: number;
   demoMode: boolean;
 }
 
@@ -81,6 +85,11 @@ interface AppContextValue {
   emergencyStop: boolean;
   setEmergencyStop: (on: boolean) => void;
   reducedMotionOS: boolean;
+  /** Plays an interface sound if enabled and the audio graph is unlocked. */
+  playSound: (event: SoundEvent) => void;
+  soundReady: boolean;
+  /** Unlocks Web Audio from a user gesture (required by browser policy). */
+  enableAudio: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -90,7 +99,7 @@ const STORAGE_KEY = 'diako.prefs.v1';
 function loadSettings(): { locale: Locale; settings: Settings } {
   const fallback = {
     locale: 'fa' as Locale,
-    settings: { reduceMotion: false, quality: 'high' as const, sound: false, demoMode: true },
+    settings: { reduceMotion: false, quality: 'high' as const, sound: true, volume: 0.45, demoMode: true },
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -126,6 +135,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [emergencyStop, setEmergencyStop] = useState(false);
+  const [soundReady, setSoundReady] = useState(false);
   const reducedMotionOS = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     [],
@@ -148,9 +158,64 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.body.dataset.locale = locale;
   }, [locale, dir]);
 
+  // keep the synth bus in sync with user preferences
+  useEffect(() => {
+    soundEngine.configure({ enabled: settings.sound, volume: settings.volume });
+  }, [settings.sound, settings.volume]);
+
+  /**
+   * Browsers only allow audio after a gesture. We unlock once on the first
+   * pointer/key interaction anywhere in the document.
+   */
+  const enableAudio = useCallback(() => {
+    void soundEngine.unlock().then((ok) => {
+      if (ok) setSoundReady(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    const unlock = () => {
+      enableAudio();
+    };
+    const opts = { once: true, passive: true } as AddEventListenerOptions;
+    document.addEventListener('pointerdown', unlock, opts);
+    document.addEventListener('keydown', unlock, opts);
+    return () => {
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+  }, [enableAudio]);
+
+  const playSound = useCallback(
+    (event: SoundEvent) => {
+      if (!settings.sound) return;
+      if (!soundEngine.ready) return;
+      soundEngine.play(event);
+    },
+    [settings.sound],
+  );
+
   const setLocale = useCallback((next: Locale) => setLocaleState(next), []);
 
-  const setCoreState = useCallback((next: CoreState) => setCoreStateRaw(next), []);
+  const previousState = useRef<CoreState>('IDLE');
+  const setCoreState = useCallback(
+    (next: CoreState) => {
+      const prev = previousState.current;
+      previousState.current = next;
+      setCoreStateRaw(next);
+      if (prev === next) return;
+      const cue: Partial<Record<CoreState, SoundEvent>> = {
+        LISTENING: 'listening',
+        THINKING: 'thinking',
+        SPEAKING: 'speaking',
+        EXECUTING: 'success',
+        WARNING: 'warning',
+      };
+      const event = cue[next];
+      if (event) playSound(event);
+    },
+    [playSound],
+  );
 
   const t = useCallback(
     (key: MessageKey, vars?: Record<string, string | number>) => {
@@ -262,6 +327,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     emergencyStop,
     setEmergencyStop,
     reducedMotionOS,
+    playSound,
+    soundReady,
+    enableAudio,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

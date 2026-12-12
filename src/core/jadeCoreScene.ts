@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { CoreState } from '../state/AppContext';
 import { clamp, damp, randomBetween } from '../lib/utils';
+import { hexToNumber, withAlpha } from '../lib/stateColors';
 
 /* ============================================================
    DIAKO AI — JADE CORE scene
@@ -17,30 +18,36 @@ const WHITE = new THREE.Color(0xffffff);
 
 const PALETTE = {
   void: 0x020706,
-  deep: 0x0a4a36,
-  jade: 0x1fbf8c,
-  mint: 0x9dffdd,
-  ember: 0xffb357,
-  alarm: 0xff6f5e,
+  /** Jade is the permanent brand identity — surfaces never follow the state. */
+  jade: 0x40d6a0,
+  deepJade: 0x0a4a36,
 };
 
 interface StateProfile {
+  /** Exact state colour (brief). */
   base: number;
   accent: number;
+  /** Secondary luminous tint (state colour pushed toward white / mint). */
+  inner: number;
   energy: number;
   spin: number;
   displace: number;
   pulse: number;
   waveAmp: number;
   waveSpeed: number;
+  /** 0..1 — warning-specific behaviour (sharp pulses, red rim). */
   warning: number;
   bloom: number;
+  /** Ambient light contribution of the state (subtle, never washes the shell). */
+  ambient: number;
 }
 
+/** accents from src/lib/stateColors.ts @ 40D6A0 35D9E8 A78BFA 6CA8FF FFB85C FF6175 */
 const STATE_PROFILES: Record<CoreState, StateProfile> = {
   IDLE: {
-    base: PALETTE.deep,
-    accent: PALETTE.jade,
+    base: 0x0a4a36,
+    accent: 0x40d6a0,
+    inner: 0xb8ffe4,
     energy: 0.32,
     spin: 0.1,
     displace: 0.055,
@@ -48,11 +55,13 @@ const STATE_PROFILES: Record<CoreState, StateProfile> = {
     waveAmp: 0.06,
     waveSpeed: 1.2,
     warning: 0,
-    bloom: 0.62,
+    bloom: 0.6,
+    ambient: 0.22,
   },
   LISTENING: {
-    base: 0x0f8f67,
-    accent: 0x5cf2c0,
+    base: 0x0a4f5c,
+    accent: 0x35d9e8,
+    inner: 0xc9fbff,
     energy: 0.62,
     spin: 0.16,
     displace: 0.075,
@@ -60,11 +69,13 @@ const STATE_PROFILES: Record<CoreState, StateProfile> = {
     waveAmp: 0.34,
     waveSpeed: 2.4,
     warning: 0,
-    bloom: 0.85,
+    bloom: 0.78,
+    ambient: 0.34,
   },
   THINKING: {
-    base: 0x18b183,
-    accent: PALETTE.mint,
+    base: 0x2a2257,
+    accent: 0xa78bfa,
+    inner: 0xe6dcff,
     energy: 0.95,
     spin: 0.5,
     displace: 0.115,
@@ -72,11 +83,13 @@ const STATE_PROFILES: Record<CoreState, StateProfile> = {
     waveAmp: 0.15,
     waveSpeed: 5.5,
     warning: 0,
-    bloom: 1.0,
+    bloom: 0.88,
+    ambient: 0.30,
   },
   SPEAKING: {
-    base: 0x1cc896,
-    accent: 0xb8ffe4,
+    base: 0x173a63,
+    accent: 0x6ca8ff,
+    inner: 0xdcf0ff,
     energy: 0.78,
     spin: 0.2,
     displace: 0.085,
@@ -84,11 +97,13 @@ const STATE_PROFILES: Record<CoreState, StateProfile> = {
     waveAmp: 0.62,
     waveSpeed: 7.5,
     warning: 0,
-    bloom: 0.95,
+    bloom: 0.84,
+    ambient: 0.32,
   },
   EXECUTING: {
-    base: 0x0f7a5b,
-    accent: 0x7ff5cc,
+    base: 0x5c3a12,
+    accent: 0xffb85c,
+    inner: 0xffeccb,
     energy: 0.82,
     spin: 0.34,
     displace: 0.1,
@@ -96,11 +111,13 @@ const STATE_PROFILES: Record<CoreState, StateProfile> = {
     waveAmp: 0.22,
     waveSpeed: 4.0,
     warning: 0,
-    bloom: 0.9,
+    bloom: 0.8,
+    ambient: 0.26,
   },
   WARNING: {
-    base: 0x8a4a1d,
-    accent: PALETTE.ember,
+    base: 0x5e1f28,
+    accent: 0xff6175,
+    inner: 0xffd9de,
     energy: 0.7,
     spin: 0.24,
     displace: 0.09,
@@ -108,7 +125,8 @@ const STATE_PROFILES: Record<CoreState, StateProfile> = {
     waveAmp: 0.3,
     waveSpeed: 3.2,
     warning: 1,
-    bloom: 0.9,
+    bloom: 0.82,
+    ambient: 0.28,
   },
 };
 
@@ -190,7 +208,7 @@ uniform float uTime;
 uniform float uEnergy;
 uniform vec3 uBase;
 uniform vec3 uAccent;
-uniform vec3 uWarn;
+uniform vec3 uInner;
 uniform float uWarning;
 varying vec3 vNormal;
 varying vec3 vView;
@@ -210,8 +228,11 @@ void main() {
   inner += uAccent * bands * 0.12;
   vec3 col = inner + uAccent * rim * (0.55 + uEnergy * 0.8);
 
-  // warning tint over the whole shell
-  col = mix(col, mix(col, uWarn * 1.25, 0.55), uWarning);
+  // hot core bleeding through the facets (state identity)
+  float core = smoothstep(0.55, 0.0, length(vPos) * 0.36);
+  col += uInner * core * 0.35;
+  // warning tightens the rim
+  col += uAccent * uWarning * pow(rim, 3.0) * 0.6;
 
   float alpha = 0.5 + rim * 0.5;
   gl_FragColor = vec4(col, alpha);
@@ -338,10 +359,23 @@ export class JadeCoreScene {
   private target = { ...STATE_PROFILES.IDLE };
   private state: CoreState = 'IDLE';
   private colors = {
-    base: new THREE.Color(PALETTE.deep),
-    accent: new THREE.Color(PALETTE.jade),
-    warning: new THREE.Color(PALETTE.ember),
+    base: new THREE.Color(STATE_PROFILES.IDLE.base),
+    accent: new THREE.Color(STATE_PROFILES.IDLE.accent),
+    inner: new THREE.Color(STATE_PROFILES.IDLE.inner),
   };
+  /** Ambient lighting that follows the state — subtle, never washes the shell. */
+  private ambient = {
+    rim: new THREE.PointLight(0x40d6a0, 26, 26, 2),
+    key: new THREE.DirectionalLight(0x40d6a0, 0.55),
+    halo: null as THREE.Sprite | null,
+    floor: null as THREE.Mesh | null,
+    back: null as THREE.Sprite | null,
+    dome: new THREE.Color(0x03150f),
+    domeHaze: new THREE.Color(0x0a3f2f),
+  };
+  private scratchInnerTint = new THREE.Color();
+  private ringTinted: THREE.Mesh[] = [];
+  private waveFrame = 0;
   private scratchBase = new THREE.Color();
   private scratchAccent = new THREE.Color();
   private scratchInner = new THREE.Color();
@@ -477,6 +511,7 @@ export class JadeCoreScene {
     plane.rotation.x = -Math.PI / 2;
     plane.position.y = -2.7;
     this.scene.add(plane);
+    this.ambient.floor = plane;
 
     const backGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -491,6 +526,13 @@ export class JadeCoreScene {
     backGlow.scale.setScalar(9);
     backGlow.position.z = -6;
     this.scene.add(backGlow);
+    this.ambient.back = backGlow;
+
+    // Physical lights give the shell dimensionality; they are re-tinted per state
+    // and kept dim so the dark-premium identity is preserved.
+    this.ambient.rim.position.set(-2.6, 1.8, 2.4);
+    this.ambient.key.position.set(3.2, 2.6, 3.4);
+    this.scene.add(this.ambient.rim, this.ambient.key);
   }
 
   private buildCore() {
@@ -504,7 +546,7 @@ export class JadeCoreScene {
         uDisplace: { value: 0.055 },
         uBase: { value: this.colors.base },
         uAccent: { value: this.colors.accent },
-        uWarn: { value: this.colors.warning },
+        uInner: { value: this.colors.inner },
         uWarning: { value: 0 },
       },
       transparent: true,
@@ -540,6 +582,7 @@ export class JadeCoreScene {
     halo.scale.setScalar(5.6);
     this.halo = halo;
     this.coreGroup.add(halo);
+    this.ambient.halo = halo;
 
     // faceted crystal wireframe
     const wireGeo = new THREE.IcosahedronGeometry(1.82, 1);
@@ -885,10 +928,13 @@ export class JadeCoreScene {
     }
 
     // damp palette + energy
+    const blend = 1 - Math.exp(-2.4 * dt);
     this.scratchBase.setHex(profile.base);
     this.scratchAccent.setHex(profile.accent);
-    this.colors.base.lerp(this.scratchBase, 1 - Math.exp(-2.4 * dt));
-    this.colors.accent.lerp(this.scratchAccent, 1 - Math.exp(-2.4 * dt));
+    this.scratchInnerTint.setHex(profile.inner);
+    this.colors.base.lerp(this.scratchBase, blend);
+    this.colors.accent.lerp(this.scratchAccent, blend);
+    this.colors.inner.lerp(this.scratchInnerTint, blend);
     const energy = damp(this.shell.material.uniforms.uEnergy.value, profile.energy, 2.6, dt);
     const warning = damp(this.shell.material.uniforms.uWarning.value, profile.warning, 3.2, dt);
     this.shell.material.uniforms.uEnergy.value = energy;
@@ -901,6 +947,30 @@ export class JadeCoreScene {
     );
     this.shell.material.uniforms.uBase.value.copy(this.colors.base);
     this.shell.material.uniforms.uAccent.value.copy(this.colors.accent);
+    this.shell.material.uniforms.uInner.value.copy(this.colors.inner);
+
+    // ---- state-specific lighting -------------------------------------------------
+    // Lights follow the state hue at low intensity: enough for dimensionality,
+    // never enough to lift the black background.
+    const lam = this.ambient;
+    lam.rim.color.lerp(this.scratchAccent, blend);
+    lam.key.color.lerp(this.scratchAccent, blend);
+    lam.rim.intensity = damp(lam.rim.intensity, 14 + profile.energy * 22, 1.6, dt);
+    lam.key.intensity = damp(lam.key.intensity, 0.25 + profile.energy * 0.55, 1.6, dt);
+    lam.dome.lerp(this.scratchBase, blend * 0.6);
+    lam.domeHaze.lerp(this.scratchAccent, blend * 0.5);
+    (this.dome.material as THREE.ShaderMaterial).uniforms.uHaze.value.copy(lam.domeHaze).multiplyScalar(0.42);
+    (this.dome.material as THREE.ShaderMaterial).uniforms.uBottom.value.copy(lam.dome).multiplyScalar(0.4);
+    if (lam.floor) {
+      const floorMat = (lam.floor as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      floorMat.color.lerp(this.scratchAccent, blend * 0.4);
+      floorMat.opacity = 0.12 + profile.ambient * 0.16;
+    }
+    if (lam.back) {
+      const backMat = (lam.back as THREE.Sprite).material as THREE.SpriteMaterial;
+      backMat.color.lerp(this.scratchAccent, blend * 0.55);
+      backMat.opacity = 0.28 + profile.ambient * 0.3;
+    }
 
     const waveAmp = damp(this.target.waveAmp, profile.waveAmp, 3, dt);
     this.shell.material.uniforms.uTime.value = t * motionScale;
@@ -922,8 +992,7 @@ export class JadeCoreScene {
 
     const innerScale = 1 + breath * 0.12 + click * 0.8;
     this.inner.scale.setScalar(innerScale);
-    this.scratchInner.setHex(profile.accent).lerp(WHITE, 0.55);
-    if (warning > 0.5) this.scratchInner.lerp(this.colors.warning, (warning - 0.5) * 1.2);
+    this.colors.inner.lerp(this.scratchInnerTint.setHex(profile.inner), 1 - Math.exp(-2.4 * dt));
     this.inner.material.color.copy(this.scratchInner);
     this.halo.material.color.copy(this.colors.accent);
     this.halo.material.opacity = 0.42 + breath * 0.22 + click * 0.5;
@@ -934,17 +1003,33 @@ export class JadeCoreScene {
       ring.mesh.rotation.z += ring.speed * dt * (0.6 + profile.spin * 2.4) * motionScale;
       ring.mesh.rotation.y += ring.speed * dt * 0.6 * motionScale;
     }
+    // ring bodies: luminous state colour, with the primary ring travelling furthest
+    if (!this.ringTinted) {
+      this.ringTinted = this.ringGroup.children.filter(
+        (child) => (child as THREE.Mesh).material instanceof THREE.MeshBasicMaterial,
+      ) as THREE.Mesh[];
+    }
+    for (let i = 0; i < this.ringTinted.length; i += 1) {
+      const mat = (this.ringTinted[i] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.color.copy(this.colors.accent);
+      if (i < 3) mat.opacity = damp(mat.opacity, [0.8, 0.5, 0.34][i], 1.5, dt);
+    }
     for (const arc of this.arcs) {
       arc.mesh.rotation.z += arc.speed * dt * (0.5 + profile.energy) * motionScale;
       arc.mesh.material.color.copy(this.colors.accent);
     }
     if (this.ticks) {
       this.ticks.rotation.z += 0.06 * dt * motionScale * (1 + profile.spin * 3);
-      (this.ticks.material as THREE.MeshBasicMaterial).opacity = 0.28 + breath * 0.22;
+      const tickMat = this.ticks.material as THREE.MeshBasicMaterial;
+      tickMat.opacity = 0.22 + breath * 0.2;
+      tickMat.color.copy(this.colors.inner);
     }
 
-    // waveform halo
-    if (this.waveBars) {
+    // waveform halo (skipped on alternate frames for the high-energy states,
+    // where the motion is fast enough that the eye cannot resolve single frames)
+    this.waveFrame = (this.waveFrame + 1) % 2;
+    const updateWave = this.waveFrame === 0 || this.quality === 'low';
+    if (this.waveBars && updateWave) {
       const count = this.waveBars.count;
       for (let i = 0; i < count; i += 1) {
         const angle = (i / count) * Math.PI * 2;
@@ -984,23 +1069,38 @@ export class JadeCoreScene {
       );
       const twinkle = 0.6 + 0.4 * Math.sin(t * 3 + sat.phase);
       const sprite = sat.mesh.children[1] as THREE.Sprite;
-      sprite.material.opacity = 0.5 + twinkle * 0.4;
+      sprite.material.opacity = 0.45 + twinkle * 0.35;
+      sprite.material.color.copy(this.colors.inner);
+      (sat.mesh.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.color.copy(
+        this.colors.inner,
+      );
     }
 
     // particles
     if (this.particles) {
       this.particles.material.uniforms.uTime.value = t * motionScale;
       this.particles.material.uniforms.uEnergy.value = energy;
+      // particle tint: deep accent → bright inner tint (keeps depth, not a flat wash)
+      (this.particles.material.uniforms.uColorA.value as THREE.Color).lerp(this.scratchBase.copy(this.colors.accent).multiplyScalar(0.85), blend * 0.9);
+      (this.particles.material.uniforms.uColorB.value as THREE.Color).lerp(this.colors.inner, blend * 0.9);
       this.particles.rotation.y += dt * 0.018 * motionScale * (1 + profile.spin);
       this.particles.rotation.x = Math.sin(t * 0.06) * 0.06;
     }
     if (this.dust) {
       this.dust.material.uniforms.uTime.value = t * motionScale;
       this.dust.material.uniforms.uEnergy.value = energy;
+      (this.dust.material.uniforms.uColorA.value as THREE.Color).lerp(this.colors.accent, blend * 0.9);
+      (this.dust.material.uniforms.uColorB.value as THREE.Color).lerp(WHITE, blend * 0.2);
       this.dust.rotation.y += dt * 0.14 * (0.4 + profile.spin) * motionScale;
       this.dust.rotation.x = 0.18 + Math.sin(t * 0.2) * 0.1;
     }
     this.particleGroup.rotation.y -= dt * 0.005 * motionScale;
+
+    // ambient sprites breathe with the state energy (depth without extra draw calls)
+    if (this.ambient.back) {
+      const s = 8.4 + profile.ambient * 2.6 + breath * 0.18;
+      this.ambient.back.scale.setScalar(s);
+    }
 
     // pointer parallax
     const targetX = this.pointerActive ? this.pointer.x * 0.24 : 0;
@@ -1018,8 +1118,17 @@ export class JadeCoreScene {
 
     // bloom responds to state
     if (this.bloom) {
-      this.bloom.strength = damp(this.bloom.strength, profile.bloom, 2, dt);
+      this.bloom.strength = damp(this.bloom.strength, profile.bloom * 0.92, 2, dt);
+      // tighten the bloom radius so highlights stay crisp instead of hazy
+      this.bloom.radius = damp(this.bloom.radius, 0.62, 2, dt);
     }
+    // exposure responds gently: dark surfaces must stay dark
+    this.renderer.toneMappingExposure = damp(
+      this.renderer.toneMappingExposure,
+      1.08 + profile.energy * 0.1,
+      1.4,
+      dt,
+    );
 
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
