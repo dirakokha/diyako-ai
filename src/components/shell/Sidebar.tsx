@@ -21,6 +21,7 @@ const items: Array<{ id: SectionId; key: Parameters<ReturnType<typeof useApp>['t
   { id: 'system', key: 'nav.system', icon: IconPulse },
   { id: 'activity', key: 'nav.activity', icon: IconActivity },
   { id: 'control', key: 'nav.control', icon: IconShield },
+  { id: 'states', key: 'nav.states', icon: IconPulse },
 ];
 
 export function Sidebar({
@@ -76,12 +77,12 @@ export function Sidebar({
           </span>
           <span className={cn('min-w-0 transition-opacity duration-200', collapsed && 'hidden')}>
             <span
-              className="block font-display text-[15px] font-bold leading-none text-jade-100 text-glow"
+              className="block font-display wordmark text-[15px] font-bold leading-none text-jade-100 text-glow"
               style={{ letterSpacing: '0.26em' }}
             >
               DIAKO
             </span>
-            <span className="mt-1 block font-display text-[8px] tracking-[0.3em] text-jade-300/45">
+            <span className="mt-1 block font-display text-[9px] tracking-[0.3em] text-jade-300/45">
               {t('app.tagline')}
             </span>
           </span>

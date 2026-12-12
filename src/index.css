@@ -1,4 +1,37 @@
 @import '@fontsource-variable/vazirmatn';
+/* Latin-only Inter subsets (Cyrillic/Greek/Vietnamese are never rendered —
+   Persian uses Vazirmatn), so those files stay out of the bundle. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0,
+    U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
 @import '@fontsource/orbitron/500.css';
 @import '@fontsource/orbitron/700.css';
 @import 'tailwindcss';
@@ -9,8 +42,13 @@
    No blue, no purple. Sci-fi, cinematic, restrained.
    ============================================================ */
 @theme {
-  --font-sans: 'Vazirmatn Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Orbitron', 'Vazirmatn Variable', sans-serif;
+  /* Persian body: Vazirmatn. English body: Inter. */
+  --font-sans: 'Vazirmatn Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-latin: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  /* Decorative sci-fi labels only (short, uppercase, Latin). */
+  --font-display: 'Orbitron', 'Vazirmatn Variable', 'Inter Variable', sans-serif;
+  /* Technical numerals: tabular, unambiguous. */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
 
   --color-void: #020706;
   --color-void-2: #03100b;
@@ -51,10 +89,31 @@
     color: #cfeee2;
     background: var(--color-void);
     font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.7;
     font-feature-settings: 'ss01', 'cv01';
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
+  }
+  /* Persian leads with Vazirmatn; Latin UI copy in English mode leads with Inter. */
+  html[lang='en'] body {
+    font-family: var(--font-latin);
+    font-feature-settings: 'cv11', 'ss01';
+    line-height: 1.55;
+  }
+  /* Long-form copy in each language: Persian reads better with more leading,
+     English with less. Applied to the chat and memory surfaces. */
+  .prose-fa {
+    line-height: 1.95;
+  }
+  html[lang='en'] .prose-fa {
+    line-height: 1.7;
+  }
+  /* Persian: never stretch letterforms apart, and give the script room to breathe. */
+  html[lang='fa'] body {
+    letter-spacing: normal;
+    word-spacing: normal;
   }
   ::selection {
     background: rgba(67, 216, 164, 0.28);
@@ -122,12 +181,20 @@
   text-shadow: 0 0 18px rgba(67, 216, 164, 0.45), 0 0 2px rgba(184, 255, 228, 0.5);
 }
 
+/* Small structural labels. Latin-only tracking; Persian stays unspaced. */
 @utility micro-label {
   font-family: var(--font-display);
   font-size: 0.625rem;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(127, 245, 204, 0.55);
+  color: rgba(127, 245, 204, 0.6);
+}
+html[lang='fa'] .micro-label {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 500;
 }
 
 /* corner ticks used on HUD cards */
@@ -157,8 +224,64 @@
   font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
-  font-family: var(--font-display);
-  letter-spacing: 0.02em;
+  font-family: var(--font-mono);
+  letter-spacing: -0.01em;
+  font-feature-settings: 'tnum' 1, 'zero' 1;
+}
+
+/* Explicit Latin-context copy inside a Persian layout (model names, EN labels). */
+.latin {
+  font-family: var(--font-latin);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ---------- Range input (volume) ---------- */
+.sfx-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.sfx-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(67, 216, 164, 0.7), rgba(67, 216, 164, 0.18));
+}
+.sfx-range::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(67, 216, 164, 0.4);
+}
+.sfx-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #e6fff5;
+  border: 1px solid rgba(67, 216, 164, 0.9);
+  box-shadow: 0 0 12px rgba(67, 216, 164, 0.7);
+  transition: transform 0.15s ease;
+}
+.sfx-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.sfx-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e6fff5;
+  border: 1px solid rgba(67, 216, 164, 0.9);
+  box-shadow: 0 0 12px rgba(67, 216, 164, 0.7);
+}
+.sfx-range:disabled {
+  cursor: not-allowed;
+}
+.sfx-range:focus-visible {
+  outline: 1px solid rgba(127, 245, 204, 0.75);
+  outline-offset: 4px;
+  border-radius: 999px;
 }
 
 /* ---------- Scene atmosphere ---------- */
@@ -219,8 +342,25 @@
    so any HUD tracking is neutralised under RTL. Latin wordmarks that
    genuinely need tracking set it inline.
    ------------------------------------------------------------ */
-html[dir='rtl'] .micro-label,
-html[dir='rtl'] .font-display {
+/* Persian replaces the decorative Latin display face with Vazirmatn:
+   uppercase and tracking are wrong for the cursive script, and the tiny
+   Orbitron sizes become unreadable. Wordmarks stay Latin. */
+html[lang='fa'] .font-display:not(.wordmark) {
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 600;
+}
+html[lang='fa'] .font-display:not(.wordmark).text-\[8px\],
+html[lang='fa'] .font-display:not(.wordmark).text-\[8\.5px\] {
+  font-size: 10px;
+}
+html[lang='fa'] .font-display:not(.wordmark).text-\[9px\] {
+  font-size: 10.5px;
+}
+
+/* Safety net: any stray decorative tracking on Persian copy is neutralised. */
+html[dir='rtl'] body {
   letter-spacing: normal;
 }
 html[dir='rtl'] .tracking-\[0\.2em\],

@@ -61,11 +61,22 @@ stills communicate the intended direction to collaborators.
 - Three orbiting satellites, horizon glow plane, gradient dome with dithered black
   gradients (no banding), pointer parallax, breathing camera.
 - Post-processing: **UnrealBloom** + ACES tone mapping.
-- Six damped visual states: `IDLE`, `LISTENING`, `THINKING`, `SPEAKING`, `EXECUTING`,
-  `WARNING` (warning shifts the palette to ember — still no blue/purple).
+- Six damped visual states with their own colour identity — `IDLE #40D6A0`,
+  `LISTENING #35D9E8`, `THINKING #A78BFA`, `SPEAKING #6CA8FF`, `EXECUTING #FFB85C`,
+  `WARNING #FF6175` — applied to the core shells, rings, particles, waveform, dome haze
+  and HUD readouts only. Jade stays the brand: the shell is never repainted. Each state
+  also carries a glyph and a `/0N` index, so status is never colour alone.
+- Per-state lighting: low-intensity rim/key lights and tinted ambient haze; bloom is
+  damped (0.60–0.88 × 0.92) and exposure settles at `1.08 + energy × 0.1`, so nothing
+  blows out to white.
 - **WebGL2 detection** before init (context is intentionally released after probing),
   plus a **pure SVG/CSS fallback** with the same states if WebGL2 is missing or the
   context is lost.
+- **Original synthesised sound** (`src/lib/sound.ts`, WebAudio): startup, listening,
+  thinking, speaking, success and warning cues built from oscillators and band-passed
+  noise, soft-limited and rate-spaced. No samples, no downloaded assets. The context is
+  created only from a user gesture, so nothing autoplays. Global toggle + volume slider
+  in Settings, mute toggle in the top bar. Assistant voice playback stays separate.
 - Performance: device-pixel-ratio caps, IntersectionObserver + visibilitychange pause,
   automatic single-step degradation if measured FPS < 40, `prefers-reduced-motion`
   support, and a `light` graphics mode (no bloom, fewer particles).
@@ -85,6 +96,9 @@ stills communicate the intended direction to collaborators.
    approve/reject for pending items, demo export.
 6. **Control Center** — autonomy levels (observer/advisor/authorised), permission
    matrix with risk levels and toggles, revoke-all, emergency stop, recent usage log.
+7. **State Lab** — the QA surface for the state system: full-bleed core, all six states
+   as a live rail, behaviour bars (flux/resonance/bloom), the exact palette with hex
+   values, and the per-state hint. Reachable by key `7`.
 
 ### Shell & interaction
 - Navigation sidebar (animated active indicator, collapsible), top bar with live clock,
@@ -92,11 +106,15 @@ stills communicate the intended direction to collaborators.
 - Notification system with unread badge, toasts, and a settings drawer.
 - **Boot sequence** with staged checks, progress ring, WebGL2 status, skip.
 - Global command dock present on the Command Center; command palette shortcuts
-  (`1`–`6`) switch sections, `Esc` closes overlays.
+  (`1`–`7`) switch sections, `Esc` closes overlays.
 - Full keyboard focus states, ARIA roles/labels, `aria-live` for core state changes.
 - Functional Persian ↔ English switch, RTL/LTR layout, `dir="auto"` on all user text,
   and a global RTL typography correction (letter-spacing is neutralised for the cursive
   Arabic script).
+- **Four-family type system:** Vazirmatn for Persian, Inter for English, Orbitron for
+  decorative Latin HUD labels only, JetBrains Mono (`.num`) for technical figures. One
+  normalised scale (9/10/11/12/13/14px + display), Persian long copy on `.prose-fa`.
+  Only the Latin font subsets are bundled (~283 kB of woff2 total, down from 409 kB).
 
 ---
 

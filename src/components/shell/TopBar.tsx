@@ -4,8 +4,25 @@ import { useApp } from '../../state/AppContext';
 import { useSystem } from '../../state/SystemContext';
 import { formatClock, formatDate, formatRelative } from '../../lib/format';
 import { cn } from '../../lib/utils';
-import { Badge, Segmented, StatusDot } from '../ui/primitives';
+import { Badge, CoreStatusChip, Segmented, StatusDot } from '../ui/primitives';
 import { IconBell, IconCheck, IconClose, IconGlobe, IconWarning } from '../ui/icons';
+import { soundEngine } from '../../lib/sound';
+
+function SoundIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" />
+      {muted ? (
+        <path d="m16 9.5 4 5m0-5-4 5" />
+      ) : (
+        <>
+          <path d="M15.5 9a4 4 0 0 1 0 6" />
+          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" opacity="0.55" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -17,7 +34,8 @@ function useClock() {
 }
 
 export function TopBar() {
-  const { t, locale, setLocale, section, unreadCount, notifications, markAllRead } = useApp();
+  const { t, locale, setLocale, section, unreadCount, notifications, markAllRead, coreState, settings, updateSettings, soundReady } =
+    useApp();
   const { alerting, telemetry } = useSystem();
   const now = useClock();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -49,6 +67,7 @@ export function TopBar() {
           <span className="micro-label hidden shrink-0 sm:block">/ DIAKO AI</span>
         </div>
         <span className="hidden h-4 w-px bg-jade-300/15 md:block" />
+        <CoreStatusChip state={coreState} label={t(`core.${coreState}`)} size="sm" className="hidden md:inline-flex" />
         <div className="hidden items-center gap-3 md:flex">
           <span className="flex items-center gap-1.5 text-[11px] text-jade-100/50">
             <StatusDot tone="ok" />
@@ -96,6 +115,31 @@ export function TopBar() {
           <span className="mx-1 h-3 w-px bg-jade-300/15" />
           <span className="num text-jade-100/80">{formatClock(now, locale)}</span>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = !settings.sound;
+            updateSettings({ sound: next });
+            if (next) {
+              void soundEngine.unlock().then(() => soundEngine.play('listening'));
+            }
+          }}
+          aria-pressed={settings.sound}
+          aria-label={`${t('settings.sound')} — ${settings.sound ? t('common.enabled') : t('common.disabled')}`}
+          title={`${t('settings.sound')} — ${settings.sound ? t('common.enabled') : t('common.disabled')}`}
+          className={cn(
+            'relative grid h-8 w-8 place-items-center rounded-md border transition-colors',
+            settings.sound
+              ? 'border-jade-300/25 bg-jade-300/8 text-jade-200 hover:border-jade-300/45'
+              : 'border-jade-300/12 bg-black/25 text-jade-100/35 hover:text-jade-100/70',
+          )}
+        >
+          <SoundIcon muted={!settings.sound} />
+          {settings.sound && soundReady && (
+            <span className="absolute -end-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-jade-300 shadow-[0_0_6px_1px_rgba(64,214,160,0.8)]" />
+          )}
+        </button>
 
         <div className="relative" ref={popRef}>
           <button

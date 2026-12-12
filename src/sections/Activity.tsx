@@ -44,7 +44,7 @@ const FILTERS: Array<{ id: ActivityType | 'all'; key: MessageKey }> = [
 ];
 
 export function Activity() {
-  const { t, locale, toast } = useApp();
+  const { t, locale, toast, playSound } = useApp();
   const [events, setEvents] = useState<ActivityEvent[]>(seedActivity);
   const [filter, setFilter] = useState<ActivityType | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -69,6 +69,7 @@ export function Activity() {
 
   const resolve = (id: string, status: ActivityStatus) => {
     setEvents((prev) => prev.map((event) => (event.id === id ? { ...event, status } : event)));
+    if (status === 'done') playSound('success');
     toast(status === 'done' ? t('act.approved') : t('common.cancel'), status === 'done' ? 'success' : 'info');
   };
 
@@ -96,7 +97,7 @@ export function Activity() {
               type="button"
               onClick={() => setFilter(item.id)}
               className={cn(
-                'rounded-md px-2 py-1 text-[10.5px] transition-colors',
+                'rounded-md px-2 py-1 text-[11px] transition-colors',
                 filter === item.id ? 'bg-jade-300/15 text-jade-100' : 'text-jade-100/40 hover:text-jade-100/75',
               )}
             >
@@ -157,7 +158,7 @@ export function Activity() {
 function SectionLabel({ label, count }: { label: string; count: number }) {
   return (
     <div className="relative z-10 mb-1.5 mt-2 flex items-center gap-2 ps-1">
-      <span className="rounded bg-void px-1.5 font-display text-[8.5px] uppercase tracking-[0.22em] text-jade-100/45">
+      <span className="rounded bg-void px-1.5 font-display text-[9px] uppercase tracking-[0.22em] text-jade-100/45">
         {label} · {count}
       </span>
     </div>
@@ -202,9 +203,9 @@ function EventRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[12px] text-jade-100/80">{t(event.titleKey)}</p>
-            <span className="font-display text-[8px] uppercase tracking-[0.16em] text-jade-100/45">{t(meta.key)}</span>
+            <span className="font-display text-[9px] uppercase tracking-[0.16em] text-jade-100/45">{t(meta.key)}</span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[9.5px] text-jade-100/40">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-jade-100/40">
             <span>{formatRelative(new Date(event.time), locale)}</span>
             {event.durationMs > 0 && (
               <span className="num">

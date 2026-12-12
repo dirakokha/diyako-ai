@@ -120,7 +120,7 @@ export function JadeCore({
       {bloom && <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(2,7,6,0.5),transparent_20%,transparent_78%,rgba(2,7,6,0.62))]" />}
       {interactive && (
         <span className="pointer-events-none absolute inset-x-0 bottom-11 flex justify-center md:bottom-12">
-          <span className="text-[8.5px] tracking-[0.18em] text-jade-100/25">DRAG TO ORBIT</span>
+          <span className="text-[9px] tracking-[0.18em] text-jade-100/25">DRAG TO ORBIT</span>
         </span>
       )}
     </div>
