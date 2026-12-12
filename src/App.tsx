@@ -3,6 +3,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { useApp, type SectionId } from './state/AppContext';
 import { STATE_COLORS } from './lib/stateColors';
 import { Background } from './components/shell/Background';
+import { TitleBar } from './components/shell/TitleBar';
 import { Sidebar } from './components/shell/Sidebar';
 import { Toasts, TopBar } from './components/shell/TopBar';
 import { BootSequence } from './components/shell/BootSequence';
@@ -38,8 +39,8 @@ const MOBILE_NAV: Array<{ id: SectionId; icon: typeof IconCommand }> = [
 ];
 
 function Workspace() {
-  const { section, t, settings, reducedMotionOS, coreState } = useApp();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { section, t, settings, reducedMotionOS, coreState, settingsOpen, openSettings, closeSettings } =
+    useApp();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const Active = SECTION_COMPONENTS[section];
   const calm = settings.reduceMotion || reducedMotionOS;
@@ -55,16 +56,19 @@ function Workspace() {
         ] as SectionId;
         window.dispatchEvent(new CustomEvent('diako:navigate', { detail: mapped }));
       }
-      if (event.key === 'Escape') setSettingsOpen(false);
+      if (event.key === 'Escape') closeSettings();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [closeSettings]);
 
   const aura = STATE_COLORS[coreState];
 
   return (
-    <div className="relative z-10 flex h-[100dvh] w-full overflow-hidden">
+    <div className="relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden">
+      {/* Native-feeling chrome; renders nothing in a plain browser. */}
+      <TitleBar />
+      <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
       {/* state-aware ambient light — a vignette tint, never a repaint of the UI */}
       <div
         className="pointer-events-none fixed inset-0 z-0"
@@ -76,7 +80,7 @@ function Workspace() {
       />
       <div className="hidden lg:flex">
         <Sidebar
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={openSettings}
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
         />
@@ -129,8 +133,9 @@ function Workspace() {
         </nav>
       </div>
 
-      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDrawer />
       <Toasts />
+      </div>
     </div>
   );
 }

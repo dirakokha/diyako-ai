@@ -227,3 +227,60 @@ export const IconTerminal = (p: IconProps) => (
     <path d="m7 9 3 3-3 3M12.5 15H17" />
   </svg>
 );
+
+/* ---- desktop shell (v0.3) ------------------------------------------------ */
+
+export const IconDesktop = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="2.5" y="4" width="19" height="12.5" rx="2" />
+    <path d="M9 20h6M12 16.5V20" />
+  </svg>
+);
+
+export const IconTray = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3.5 13.5h4l1.5 2.5h6l1.5-2.5h4" />
+    <path d="M5.5 5.5h13l2 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5z" />
+  </svg>
+);
+
+export const IconPower = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 3.5v8" />
+    <path d="M6.8 6.6a8 8 0 1 0 10.4 0" />
+  </svg>
+);
+
+export const IconEye = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </svg>
+);
+
+export const IconEyeOff = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 4l16 16" />
+    <path d="M9.6 5.9A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 3.9" />
+    <path d="M6.2 7.7A16.8 16.8 0 0 0 2.5 12S6 18.5 12 18.5a9.7 9.7 0 0 0 3.4-.6" />
+  </svg>
+);
+
+export const IconMinimize = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 12h14" />
+  </svg>
+);
+
+export const IconMaximize = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="5" width="14" height="14" rx="1.5" />
+  </svg>
+);
+
+export const IconRestore = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="4" y="8" width="12" height="12" rx="1.5" />
+    <path d="M8 8V4.5h11.5V16H16" />
+  </svg>
+);

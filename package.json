@@ -1,18 +1,25 @@
 {
   "name": "diako-ai",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
-  "description": "DIAKO AI — Jade Core. Cinematic personal AI command center prototype.",
+  "description": "DIAKO AI — Jade Core. Cinematic personal AI command center: web prototype + Windows desktop shell (Tauri 2).",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "typecheck": "tsc -b --noEmit false --pretty"
+    "typecheck": "tsc -b --noEmit false --pretty",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build --bundles nsis",
+    "desktop:icons": "tauri icon build/app-icon.png -o src-tauri/icons",
+    "desktop:check": "python3 src-tauri/scripts/check_shell.py"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
     "motion": "^15.0.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -22,6 +29,7 @@
     "@fontsource-variable/vazirmatn": "^5.3.1",
     "@fontsource/orbitron": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.4",
